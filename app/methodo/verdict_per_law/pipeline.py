@@ -56,7 +56,8 @@ class DocumentBudget:
 PROCESS_BUDGETS = {
     DocType.AMENDMENT: DocumentBudget(n_docs=3, passages_per_doc=3),
     DocType.AVIS: DocumentBudget(n_docs=3, passages_per_doc=2),
-    DocType.COMMITTEE_REPORT: DocumentBudget(n_docs=1, passages_per_doc=4),
+    # the rapport summarises every amendment round article by article: the widest view of changes
+    DocType.COMMITTEE_REPORT: DocumentBudget(n_docs=1, passages_per_doc=8),
     DocType.GOVERNMENT_POSITION: DocumentBudget(n_docs=1, passages_per_doc=2),
 }
 
