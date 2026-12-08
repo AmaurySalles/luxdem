@@ -4,6 +4,68 @@ Living record of architectural and operational choices for this project. Each en
 
 ---
 
+## 2026-12 — Two verdict pipelines: per law and per promise
+
+**Decision**: verdicts on the coalition agreement are produced by two pipelines that start from opposite ends. Each has its own sub-package in every layer (`methodo/`, `domain_model/`, `db_model/tables/`, `db_model/retrievers/`); what they share (the citation rules, the model call and its citation checks) is in `methodo/cited_verdict.py`.
+
+| | Per law (`verdict_per_law`) | Per promise (`verdict_per_promise`) |
+|---|---|---|
+| Starts from | one dossier | one Statement of the coalition agreement |
+| Question | which commitments does this law act on, and how far? | which laws deliver this promise, taken together? |
+| Compared with | the 6 coalition excerpts closest to the law's summary | up to 8 eligible dossiers closest to the Statement |
+| ONH research | yes: each finding is followed, contradicted or not addressed | **no** (see open points) |
+| Output | one `LawAssessment` per dossier (`dossier_verdict`) | one `StatementAssessment` per Statement (`statement_verdict`), with the dossiers it rests on (`statement_verdict_dossier`) |
+| Commands | `analyze-dossiers-command <numbers>` | `extract-statements-command <chapters>`, then `analyze-statements-command <chapters>` |
+
+The per-law pipeline is unchanged; it was only moved. The topic analysis (`analyzer.py`, `topic_analysis_pipeline.py`) is a third, older flow driven by a free-text Topic query and stays where it was.
+
+**Why a second pipeline**: a single law rarely settles a promise by itself, and often acts on several. Starting from the law, "partial" only means partial for that law (another law may cover the rest, unseen), commitments are re-worded in every verdict so they cannot be counted, and a promise no law touches is never looked at. Starting from the promise fixes all three. The per-law view stays useful on dossier and minister pages.
+
+### How the per-promise pipeline works
+
+1. **Topics**. A Topic is one sub-section of the agreement, keyed by its heading path (`Logement > Location-vente`). The agreement is chunked along its headers (Docling `HybridChunker`, 512-token cap), so a Topic is nearly always one chunk (609 Topics for 662 chunks); the few longer sub-sections are several chunks but one Topic. Topics are the readers' entry point.
+2. **Statements** (`extractor.py`). The model cuts each Topic into Statements, one per distinct action or claim, context included. Each keeps the sentence it quotes (checked to be verbatim in its chunk: `quote_verified`) and gets:
+   - `engagement`, 0 to 1: from context with no action (0) to a concrete promise to implement (1);
+   - `verifiability`, 0 to 1: from vague (0) to precise, numbered, named or otherwise checkable (1);
+   - `instrument`: legislation, regulation, funding, investment, study, institution or other.
+3. **Which Statements are judged**. Those whose engagement, min-max normalised over all stored Statements, is at least 0.5 (`ENGAGEMENT_THRESHOLD`, a starting value). Verifiability and instrument never filter.
+4. **Which dossiers may count** (`candidates.py`). Filed on or after 17.11.2023; projets de loi, propositions de loi and projets de règlement grand-ducal; a proposition de loi only once published.
+5. **Verdict** (`analyzer.py`). The model receives the Statement with its passage, and the eligible dossiers closest to it (summary and best passages each). It lists the dossiers that act on the Statement, with a cited contribution, and chooses an assessment. The assessment is then settled by rule (`settle_assessment`):
+
+   | Dossiers found to act on it | Assessment |
+   |---|---|
+   | none, instrument is legislation | sans suite |
+   | none, any other instrument | non vérifiable |
+   | some, none published | en cours |
+   | some published | tenu or partiellement tenu, as the model judged |
+
+6. **No Topic verdict**. A Topic shows the distribution of its Statements' assessments (`topic_verdict_distributions`); nothing is stored at Topic level.
+
+### Why these choices
+
+- **Statements, not chunks**. Most chunks hold several commitments (a rough count on the old store: 474 of 662 hold two or more commitment-like sentences), so one verdict per chunk would blend them.
+- **Scores instead of categories for engagement and verifiability**. Categories were tried on paper first (context / ambition / orientation / commitment) and dropped: the boundaries between them are blurry, and they mixed three different questions (how binding, how checkable, by what means). The two scores and the instrument keep those questions apart. The raw scores are stored and normalised on read, because the model may never use the ends of the scale; the cost is that a normalised score is relative to the Statements extracted so far.
+- **Verifiability and instrument do not filter**. A firm but vague promise is exactly the kind a government is least accountable for; filtering it out would hide it. Both travel with the verdict as context for the reader.
+- **The instrument decides what "no law found" means**. The corpus holds laws only. A promise to be kept by a law that no law acts on is "sans suite"; a promise to be kept by a subsidy, an investment or a study may have been kept by means the corpus does not hold, so it is "non vérifiable". As budgets and règlements are added, more instruments become judgeable without changing the model.
+- **The rules, not the model, settle the factual part of the assessment**. Whether a dossier exists and whether it is published are facts in the database. The model only says which dossiers act on the Statement and, when published ones do, whether they cover all of it. A model answer that contradicts the dossiers it listed gives no assessment (`None`), which is logged and counted, never guessed.
+- **Only "Publié" delivers**, as the domain model already says. 280 of 741 dossiers have no status at all (2026-12-08), so the data cannot tell a pending bill from a rejected one: they count as "en cours" at most, until they are reviewed by hand.
+- **The 17.11.2023 cut-off**. That is the day the Frieden-Bettel government took office. The agreement is that government's promise, so a bill filed by the previous one is not its action, even when voted later; without the cut-off, the 264 laws filed before that date and published would be credited to a government that did not write them. 405 dossiers are filed since. The known cost: a bill filed earlier and finished by this government is ignored, so a promise delivered that way reads "sans suite". Catching those needs the vote or publication date, which `dossier` does not store (it would come from `dossier_activity`).
+- **A pending proposition de loi does not count**. Propositions come from deputies, often the opposition; one that is not published is not government action and must not turn a promise "en cours". Published, it changed the law, whoever wrote it.
+- **No Topic verdict**. A Topic-level judgement, by rule or by the model, would be a second verdict that can disagree with the Statements under it, which is the weakness of today's topic page (its headline comes from relevance scores). The distribution says the same without that risk.
+- **Chapter-agnostic code, run on "Logement" only**. Nothing in the pipeline is specific to housing, but law summaries are (`SUMMARY_FOCUS_QUERY`): a health law is summarised from its most housing-like passages, so matching it to a health promise would be unreliable. Other chapters wait for that.
+
+### Open points to discuss
+
+- **ONH research is left out of the per-promise verdict.** This is a first-pass choice and the main point to review. The reasoning: "was the promise kept?" compares laws with the agreement, while ONH research says whether a policy works, which is a different question; ONH covers housing only, so including it would make the pipeline behave differently outside "Logement"; and a Statement already brings up to 8 dossiers into the prompt, where adding ONH passages and a second task is what degraded citations in earlier rounds (#103). ONH findings remain reachable through the dossiers a verdict rests on, each of which has, or can get, a per-law verdict with its ONH leg. What is lost: the per-promise view says nothing on whether a kept promise has the effect ONH data would expect, nor whether the research supports the promise itself.
+- **Verdicts read the text as filed.** Only the "Document de dépôt" is embedded, so "tenu" means the published law's filed text does what was promised, before amendments. Every verdict carries `text_stage = "document de dépôt"` so this can be shown.
+- **The 0.5 threshold and the list of instruments are untested guesses.** Both are to be revised from the first "Logement" run.
+- **A stored verdict is stale only by model or prompt version.** Dossiers scraped later do not regenerate it.
+- **Not yet run end to end** (2026-12-08): the arctic store and the pinned chat model were not available when this was written. Checked so far: imports, the eligibility and assessment rules, score normalisation, Topic loading (28 Topics for "Logement" on the old store).
+
+Follow-ups are listed in `.claude/MEMORY.md`.
+
+---
+
 ## 2026-11 — Government members and author parties from gouvernement.lu, with sources
 
 **Issue**: [#119](https://github.com/AmaurySalles/luxdem/issues/119)

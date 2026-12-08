@@ -8,6 +8,8 @@ The pipeline is open-source only (Docling, `snowflake-arctic-embed2`, `mistral-s
 
 scrape (`methodo/scraper.py`, `onh_scraper.py`) → parse + chunk (`methodo/parsing/`) → embed (`methodo/chroma.py` via `OllamaEmbedEmbeddings` in `ollama_embeddings.py`; store from config `chroma`, one collection split by `doc_type`) → summarize → rerank → analyze (via `methodo/local_llm.py`). `topic_analysis_pipeline.py` runs the last three.
 
+Verdicts on the coalition agreement come from two pipelines: `methodo/verdict_per_law/` (one dossier against the agreement) and `methodo/verdict_per_promise/` (one Statement of the agreement against the dossiers filed since 17.11.2023). See DECISIONS.md, "Two verdict pipelines".
+
 ## Commands
 
 Everything runs in Docker (`docker compose up -d`). See `Makefile` and `python3 -m app.typer_app --help`.

@@ -16,6 +16,7 @@ app/
         icons/        # Icons used throughout the app
 
   db_model/           # SQLModel table definitions + DB operations
+    tables/           # Table definitions
     retrievers/       # Read-only ORM queries (one file per domain entity)
     inserters/        # Write operations
     deleters/         # Delete operations
@@ -25,6 +26,8 @@ app/
   methodo/            # All methodologies for backend and to serve data to front-end
     validation/       # Methodologies related to user input validation
     export/           # Methodologies related to user DB-data exports
+    verdict_per_law/      # Verdict on one dossier against the coalition agreement
+    verdict_per_promise/  # Verdict on one Statement of the agreement against the dossiers
 
   pages/              # Dash page modules, one subdirectory per module/page
     common/           # Shared Dash components and stores
@@ -39,6 +42,8 @@ tests/
 
 config/               # local.yaml / prod.yaml
 ```
+
+What belongs to one verdict pipeline only sits in a `verdict_per_law/` or `verdict_per_promise/` sub-folder of its layer (`methodo/`, `domain_model/`, `db_model/tables/`, `db_model/retrievers/`); what both use stays at the layer's root (e.g. `methodo/cited_verdict.py`, `methodo/evidence.py`). See DECISIONS.md, "Two verdict pipelines".
 
 Not every layer will be present (e.g. apps without custom icons skip `assets/img/icons`). When a layer exists, it must follow the names and roles above.
 

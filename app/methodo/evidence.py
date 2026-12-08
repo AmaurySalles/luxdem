@@ -63,9 +63,17 @@ def to_passage(text: str, metadata: dict[str, Any]) -> Passage:
 
 def retrieve_documents(vectorstore: Chroma, query: str, doc_type: DocType, n_docs: int,
                        passages_per_doc: int = PASSAGES_PER_DOC,
-                       fetch_k: int = FETCH_K) -> list[DocEvidence]:
-    """Top `n_docs` distinct documents for `query`, each with its best passages, in rank order."""
-    hits = vectorstore.similarity_search(query, k=fetch_k, filter={"doc_type": doc_type.value})
+                       fetch_k: int = FETCH_K,
+                       where: dict[str, Any] | None = None) -> list[DocEvidence]:
+    """
+    Top `n_docs` distinct documents for `query`, each with its best passages, in rank order.
+
+    `where` narrows the search with one more Chroma condition, e.g. the dossier numbers a
+    per-promise verdict may count (`{"number": {"$in": [...]}}`).
+    """
+    doc_filter: dict[str, Any] = {"doc_type": doc_type.value}
+    hits = vectorstore.similarity_search(
+        query, k=fetch_k, filter={"$and": [doc_filter, where]} if where else doc_filter)
     docs: dict[str, DocEvidence] = {}
     for hit in hits:
         if _SKIPPED_HEADING in (hit.metadata.get("heading_path") or ""):

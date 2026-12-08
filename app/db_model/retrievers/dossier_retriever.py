@@ -1,3 +1,4 @@
+from datetime import date
 from datetime import datetime
 from datetime import timezone
 
@@ -27,3 +28,10 @@ def persist_dossier_summary(session: Session, dossier_id: int, summary: str, mod
     session.commit()
     session.refresh(record)
     return record
+
+
+def retrieve_dossiers_filed_since(session: Session, since: date,
+                                  types: list[str]) -> list[Dossier]:
+    """Dossiers of the given chd.lu types filed on or after `since`."""
+    query = select(Dossier).where(Dossier.deposit_date >= since, Dossier.type.in_(types))
+    return list(session.exec(query).all())
