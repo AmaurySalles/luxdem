@@ -38,9 +38,7 @@ from app.db_model.retrievers.onh_retriever import retrieve_onh_publications
 from app.methodo.chroma import embed_and_store_in_chroma
 from app.methodo.chroma import get_create_chroma_vectorstore
 from app.methodo.main_pipeline import OLLAMA_EMBEDDING_MODEL
-from app.methodo.onh_paths import resolve_onh_source
-from app.methodo.onh_pipeline import _get_onh_metadata
-from app.methodo.onh_pipeline import ONH_MIN_CHUNK_WORDS
+from app.methodo.onh_pipeline import onh_parse_job
 from app.methodo.parse_cache import load_cache_env
 from app.methodo.parse_cache import load_cached_chunks
 from app.methodo.parse_cache import load_failures
@@ -176,13 +174,7 @@ def collect_targets(session: Session,
     targets: list[ParseJob] = []
     if include_onh:
         for pub in retrieve_onh_publications(session, limit=limit):
-            targets.append(ParseJob(
-                source_url=pub.url,
-                label=f"onh: {pub.title}",
-                source=resolve_onh_source(pub.url, onh_dir),
-                metadata=_get_onh_metadata(pub),
-                min_chunk_words=ONH_MIN_CHUNK_WORDS,
-            ))
+            targets.append(onh_parse_job(pub, onh_dir))
     if include_dossiers:
         seen_urls: set[str] = set()
         for item in retrieve_all_resources(session, title="Document de dépôt", limit=limit):

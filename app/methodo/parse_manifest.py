@@ -9,6 +9,7 @@ along, so the box computes the same fingerprints as the laptop dry run.
 import json
 from dataclasses import asdict
 from dataclasses import dataclass
+from dataclasses import field
 from pathlib import Path
 from typing import Any
 
@@ -34,12 +35,14 @@ class ManifestRow:
     min_chunk_words: int | None
     content_start_page: int
     page_count: int
+    skipped_headings: list[str] = field(default_factory=list)
 
     def to_job(self, data_dir: Path) -> ParseJob:
         return ParseJob(source_url=self.source_url, label=self.label,
                         source=str(data_dir / self.file), metadata=self.metadata,
                         min_chunk_words=self.min_chunk_words,
-                        content_start_page=self.content_start_page)
+                        content_start_page=self.content_start_page,
+                        skipped_headings=tuple(self.skipped_headings))
 
 
 class ManifestFilesMissingError(Exception):
@@ -58,7 +61,8 @@ def _to_row(job: ParseJob, data_dir: Path) -> ManifestRow:
     return ManifestRow(source_url=job.source_url, label=job.label,
                        file=path.resolve().relative_to(data_dir.resolve()).as_posix(),
                        metadata=job.metadata, min_chunk_words=job.min_chunk_words,
-                       content_start_page=job.content_start_page, page_count=page_count)
+                       content_start_page=job.content_start_page, page_count=page_count,
+                       skipped_headings=list(job.skipped_headings))
 
 
 def build_manifest(session: Session,

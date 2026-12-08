@@ -8,9 +8,9 @@ One JSON file per doc: `<cache_dir>/<md5(source_url)>.json` holding `source_url`
 A cache entry is only valid if its fingerprint matches the current one, which hashes
 the `app/methodo/parsing/*.py` sources (chunker/tokenizer settings live there), the
 installed docling, docling-core, docling-parse and torch versions, the parse args
-(`min_chunk_words`, `content_start_page`) and the doc's DB metadata. Any of these
-changing invalidates the entry, so a parser change between the parse and embed passes
-can't slip through.
+(`min_chunk_words`, `content_start_page`, `skipped_headings`) and the doc's DB metadata.
+Any of these changing invalidates the entry, so a parser change between the parse and
+embed passes can't slip through.
 
 NOTE: the torch device/build (`+cpu`, `+cu128`, MPS) is recorded in `parse_env`, not
 hashed: the bulk parse runs on a CUDA box (#71) and the laptop dry run must still hit
@@ -70,7 +70,8 @@ def parse_env() -> dict[str, str]:
 
 def parse_fingerprint(metadata: dict[str, Any],
                       min_chunk_words: int | None = None,
-                      content_start_page: int = 1) -> str:
+                      content_start_page: int = 1,
+                      skipped_headings: tuple[str, ...] = ()) -> str:
     """Hash of everything that determines `parse_with_docling`'s output for one doc."""
     parts = {
         "parsing_source": _parsing_source_hash(),
@@ -81,6 +82,7 @@ def parse_fingerprint(metadata: dict[str, Any],
         "torch": _pkg_version("torch").split("+")[0],
         "min_chunk_words": min_chunk_words,
         "content_start_page": content_start_page,
+        "skipped_headings": sorted(skipped_headings),
         "metadata": metadata,
     }
     return hashlib.sha256(json.dumps(parts, sort_keys=True, default=str).encode()).hexdigest()
@@ -101,15 +103,18 @@ class ParseJob:
     metadata: dict[str, Any]
     min_chunk_words: int | None = None
     content_start_page: int = 1
+    skipped_headings: tuple[str, ...] = ()
 
     def fingerprint(self) -> str:
         return parse_fingerprint(self.metadata, min_chunk_words=self.min_chunk_words,
-                                 content_start_page=self.content_start_page)
+                                 content_start_page=self.content_start_page,
+                                 skipped_headings=self.skipped_headings)
 
     def parse(self) -> list[dict[str, Any]]:
         return parse_with_docling(self.source, self.metadata,
                                   min_chunk_words=self.min_chunk_words,
-                                  content_start_page=self.content_start_page)
+                                  content_start_page=self.content_start_page,
+                                  skipped_headings=self.skipped_headings)
 
 
 def cache_path(cache_dir: Path, source_url: str) -> Path:
