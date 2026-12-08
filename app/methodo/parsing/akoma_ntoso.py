@@ -58,7 +58,14 @@ def _collect_articles(element: ET.Element, headings: list[str],
 
 
 def article_anchor(article: ET.Element) -> str:
-    """`art_1er` → `1`, `art_12bis` → `12bis`; falls back to the `Art. …` number."""
+    """
+    `art_1er` → `1`, `art_12bis` → `12bis`; falls back to the `Art. …` number.
+
+    NOTE: a single-article law (`Article unique`, id `article_unique`) is anchored `1`, since
+    citation ids need a number after `#`.
+    """
+    if article.get("id") == "article_unique":
+        return "1"
     raw = article.get("id", "").removeprefix("art_")
     if not raw:
         num = article.find(f"{AKN}num")
