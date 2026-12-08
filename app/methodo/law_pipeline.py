@@ -22,8 +22,8 @@ from app.methodo.evidence import DocType
 from app.methodo.legilux import fetch_law_xml
 from app.methodo.legilux import fetch_published_laws
 from app.methodo.legilux import PublishedLaw
-from app.methodo.parsing.akoma_ntoso import LawArticle
-from app.methodo.parsing.akoma_ntoso import parse_law_articles
+from app.methodo.akoma_ntoso import LawArticle
+from app.methodo.akoma_ntoso import parse_law_articles
 
 log = logger_get(__name__)
 
