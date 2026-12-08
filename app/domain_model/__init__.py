@@ -12,8 +12,8 @@ from app.domain_model.ballot import VoteStage
 from app.domain_model.doc_type import DocType
 from app.domain_model.dossier_status import DossierStatus
 from app.domain_model.dossier_type import DossierType
-from app.domain_model.law_assessment import LawAssessment
-from app.domain_model.law_assessment import OnhStance
+from app.domain_model.verdict_per_law.law_assessment import LawAssessment
+from app.domain_model.verdict_per_law.law_assessment import OnhStance
 from app.domain_model.legislative_trail import BillHolder
 from app.domain_model.legislative_trail import TrailPhase
 from app.domain_model.legislative_trail import TrailStep

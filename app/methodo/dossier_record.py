@@ -18,7 +18,7 @@ from app.db_model.retrievers.chd_opendata_retriever import retrieve_deputies
 from app.db_model.retrievers.chd_opendata_retriever import retrieve_dossier_activities
 from app.db_model.retrievers.chd_opendata_retriever import retrieve_dossier_commissions
 from app.db_model.retrievers.chd_opendata_retriever import retrieve_dossier_rapporteurs
-from app.db_model.retrievers.dossier_retriever import retrieve_dossier_verdict
+from app.db_model.retrievers.verdict_per_law.dossier_verdict_retriever import retrieve_dossier_verdict
 from app.db_model.retrievers.government_retriever import retrieve_commission_group_on
 from app.db_model.retrievers.onh_retriever import retrieve_onh_publications
 from app.db_model.tables.chd_opendata import Ballot
@@ -26,11 +26,11 @@ from app.db_model.tables.dossier import Dossier
 from app.domain_model import BallotKind
 from app.domain_model import VoteChoice
 from app.domain_model import VoteStage
-from app.methodo.analyzer import LawVerdict
 from app.methodo.authors import author_profile
 from app.methodo.authors import AuthorProfile
 from app.methodo.legislative_trail import legislative_trail
 from app.methodo.legislative_trail import LegislativeTrail
+from app.methodo.verdict_per_law.analyzer import LawVerdict
 
 CHD_DOSSIER_URL = "https://www.chd.lu/fr/dossier/{number}"
 

@@ -403,7 +403,7 @@ def analyze_dossiers_command(
     Per-law verdicts on coalition commitments, stored for the dossier pages.
     """
     from app.db_model.retrievers.dossier_retriever import retrieve_dossiers_by_numbers
-    from app.methodo.dossier_verdict_pipeline import dossier_verdict_pipeline
+    from app.methodo.verdict_per_law.pipeline import dossier_verdict_pipeline
 
     with Session(engine) as session:
         dossiers = retrieve_dossiers_by_numbers(session, numbers)

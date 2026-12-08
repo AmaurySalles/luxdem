@@ -7,12 +7,9 @@ the verdict weighs, so every law gets a verdict, unlike the topic pipeline's top
 from ecodev_core import logger_get
 from sqlmodel import Session
 
-from app.db_model.retrievers.dossier_retriever import persist_dossier_verdict
-from app.db_model.retrievers.dossier_retriever import retrieve_dossier_verdict
+from app.db_model.retrievers.verdict_per_law.dossier_verdict_retriever import persist_dossier_verdict
+from app.db_model.retrievers.verdict_per_law.dossier_verdict_retriever import retrieve_dossier_verdict
 from app.db_model.tables.dossier import Dossier
-from app.methodo.analyzer import generate_dossier_verdict
-from app.methodo.analyzer import LAW_VERDICT_PROMPT_VERSION
-from app.methodo.analyzer import LawUnderReview
 from app.methodo.chroma import get_create_chroma_vectorstore
 from app.methodo.evidence import DocType
 from app.methodo.evidence import retrieve_documents
@@ -23,6 +20,9 @@ from app.methodo.local_llm import CHAT_MODEL_ID
 from app.methodo.local_llm import get_local_llm_client
 from app.methodo.main_pipeline import OLLAMA_EMBEDDING_MODEL
 from app.methodo.summarizer import get_or_generate_law_summary
+from app.methodo.verdict_per_law.analyzer import generate_dossier_verdict
+from app.methodo.verdict_per_law.analyzer import LAW_VERDICT_PROMPT_VERSION
+from app.methodo.verdict_per_law.analyzer import LawUnderReview
 
 log = logger_get(__name__)
 
