@@ -1,0 +1,87 @@
+# Gold set, map #83. Review guide and field definitions: README.md in this folder.
+dossier: '8548'
+title: Projet de loi portant création de l'Administration des aides individuelles au logement
+status: draft after mechanical pass; labels (null) to fill on review
+roles:
+- 'author: Claude Meisch'
+- 'rapporteur: Gilles Baum'
+oppositions_formelles: []
+positions:
+- actor:
+  - Chambre de Commerce
+  doc: 8548/01
+  stance: null
+  scope: whole
+  hints:
+    for: 1
+    reserved: 2
+  evidence:
+  - source: avis/8548-01#2
+    quote: À défaut, elle pourrait engendrer des effets bureaucratiques contre-productifs. -  Elle insiste
+      sur la nécessité de doter cette nouvelle Administration des outils nécessaires sur le plan digital,
+      pour garantir des délais de traitement courts et une communication fluide avec les bénéficiaires
+      -  La Chambre de Commerce est en mesure d'approuver le projet de loi sous avis, sous réserve de
+      ses …
+  - source: avis/8548-01#4
+    quote: Il est à rappeler que selon le dernier rapport d'activité de 2024, 76% des ménages éligibles
+      ne réclament pas les subventions depuis 2016. * Après consultation de ses ressortissants, la Chambre
+      de Commerce est en mesure d'approuver le projet de loi sous avis, sous réserve de ses remarques.
+  - source: avis/8548-01#4
+    quote: Le Projet mentionne également la production de données statistiques, ce que la Chambre de Commerce
+      salue.
+- actor:
+  - Commission nationale pour la protection des données
+  doc: 8548/02
+  stance: null
+  scope: whole
+  hints: {}
+  evidence: []
+- actor:
+  - Syndicat des villes et communes luxembourgeoises
+  doc: 8548/03
+  stance: null
+  scope: whole
+  hints:
+    for: 1
+  evidence:
+  - source: avis/8548-03#1
+    quote: Le SYVICOL salue cette initiative, qui contribuera à renforcer la qualité du service public
+      dans le domaine du logement.
+- actor:
+  - Chambre des Fonctionnaires et Employés publics
+  doc: 8548/04
+  stance: null
+  scope: whole
+  hints:
+    for: 2
+  evidence:
+  - source: avis/8548-04#1
+    quote: La Chambre des fonctionnaires et employés publics approuve la création de la nouvelle administration
+      dans ce but.
+  - source: avis/8548-04#2
+    quote: Sous la réserve de cette observation, la Chambre des fonctionnaires et employés publics marque
+      son accord avec le projet de loi lui soumis pour avis.
+- actor:
+  - Chambre des Salariés
+  doc: 8548/06
+  stance: null
+  scope: whole
+  hints: {}
+  evidence: []
+key_changes:
+- provision: article 3
+  doc: 8548/07
+  issuer:
+  - Commission du Logement et de l'Aménagement du territoire
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change: []
+    mentions:
+    - Conseil d'État
+  evidence:
+  - source: amendment/8548-07#2
+    quote: 'La Commission tient compte des recommandations et propositions de texte formulées par le Conseil
+      d''État à l''endroit des dispositions suivantes : ``` - article 3, points 1°, 2° et 4° ; - article
+      4. ```'

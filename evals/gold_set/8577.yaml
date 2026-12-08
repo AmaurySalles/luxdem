@@ -1,0 +1,262 @@
+# Gold set, map #83. Review guide and field definitions: README.md in this folder.
+dossier: '8577'
+title: Projet de loi relative au régime d’aides pour des installations permettant la recharge de véhicules
+  électriques
+status: draft after mechanical pass; labels (null) to fill on review
+roles:
+- 'author: Serge Wilmes'
+- 'rapporteur: Paul Galles'
+oppositions_formelles:
+- doc: 8577/04
+  article: null
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - raised
+  evidence:
+  - source: avis/8577-04#8
+    quote: Le Conseil d'État exige dès lors sous peine d'opposition formelle que la désignation des organismes
+      de contrôle en question soit complétée de la référence à la loi organisant leur agrément.
+- doc: 8577/07
+  article: null
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - maintained
+  evidence:
+  - source: avis/8577-07#5
+    quote: Dès lors, et tout en admettant que le libellé amendé ne pose plus de problème de délimitation
+      entre les matières relevant de la loi et du règlement, le Conseil d'État doit néanmoins maintenir
+      son opposition formelle libellée cette fois sur le fondement de la sécurité juridique.
+- doc: 8577/07
+  article: null
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - lifted
+  evidence:
+  - source: avis/8577-07#6
+    quote: 'Ainsi, le Conseil d''État serait en mesure de lever son opposition formelle si le paragraphe
+      6 était reformulé comme suit : « (6) Le montant de l''aide financière visée au présent article s''élève
+      à 50 pour cent du coût hors taxe sur la valeur ajoutée (HTVA), de l''acquisition et de l''installation
+      de la borne de charge.'
+- doc: 8577/07
+  article: '2'
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - lifted
+  evidence:
+  - source: avis/8577-07#8
+    quote: Le paragraphe 4 prévoit dans la nouvelle teneur de son alinéa 1 er un montant fixe de l'aide,
+      plafonné, sans qu'il ne soit renvoyé à un règlement grand-ducal pour la détermination des montants
+      de l'aide, de sorte que le Conseil d'État est en mesure de lever son opposition formelle relative
+      au paragraphe 4, alinéa 1 er .
+  - source: avis/8577-07#8
+    quote: L'introduction d'une définition de l'organisme de contrôle agréé à l'article 2 par le biais
+      de l'amendement 3, permet au Conseil d'État de lever son opposition formelle relative au paragraphe
+      4, alinéa 2, point 9°
+positions:
+- actor:
+  - Chambre de Commerce
+  doc: 8577/01
+  stance: null
+  scope: whole
+  hints:
+    for: 2
+    reserved: 1
+  evidence:
+  - source: avis/8577-01#12
+    quote: A ce titre, la Chambre de Commerce invite le Gouvernement à procéder à une évaluation périodique
+      du régime d'aides, pour en mesurer l'efficacité. * Après consultation de ses ressortissants, la
+      Chambre de Commerce est en mesure d'approuver le projet de loi sous avis, sous réserve de prise
+      en compte de ses commentaires. 4 Lien vers la publication sur le site de la Chambre de Commerce
+  - source: avis/8577-01#2
+    quote: '-  La Chambre de Commerce salue la volonté du Gouvernement de maintenir un cadre incitatif
+      clair et cohérent pour le déploiement d''infrastructures de charge privées et collectives. -  Elle
+      salue l''approche retenue : une aide proportionnelle au coût d''investissement avec des plafonds
+      unitaires différenciés. -  Elle souligne toutefois que les projections financières présentées sont
+      très …'
+  - source: avis/8577-01#10
+    quote: La Chambre de Commerce salue la volonté du Gouvernement de maintenir un cadre incitatif clair
+      et cohérent pour le déploiement d'infrastructures de charge privées et collectives, condition essentielle
+      à l'adoption à grande échelle des véhicules électriques, dans un contexte difficile pour le marché
+      des voitures électriques.
+- actor:
+  - Syndicat des villes et communes luxembourgeoises
+  doc: 8577/02
+  stance: null
+  scope: whole
+  hints: {}
+  evidence: []
+- actor:
+  - Chambre des Salariés
+  doc: 8577/03
+  stance: null
+  scope: whole
+  hints:
+    for: 3
+  evidence:
+  - source: avis/8577-03#4
+    quote: La Chambre des salariés salue la prolongation du régime de subventionnement étatique pour l'installation
+      de bornes de recharge privées, lequel constitue l'un des instruments essentiels pour accélérer la
+      décarbonation du secteur des transports au Luxembourg.
+  - source: avis/8577-03#7
+    quote: La Chambre des salariés salue le maintien des aides actuelles ainsi que l'introduction d'un
+      « top-up » supplémentaire pour les bornes répondant à des normes plus strictes.
+  - source: avis/8577-03#8
+    quote: Notre Chambre salue l'introduction de cette nouvelle aide visant à couvrir les coûts d'acquisition
+      et d'installation de systèmes collectifs de gestion intelligente de la charge.
+- actor:
+  - Syndicat des villes et communes luxembourgeoises
+  doc: 8577/06
+  stance: null
+  scope: whole
+  hints: {}
+  evidence: []
+- actor:
+  - Chambre de Commerce
+  doc: 8577/08
+  stance: null
+  scope: whole
+  hints:
+    for: 2
+    reserved: 1
+  evidence:
+  - source: avis/8577-08#12
+    quote: 'La Chambre de Commerce renvoie, pour autant que de besoin, aux observations formulées dans
+      son Avis initial, et estime utile de rappeler ses recommandations non traitées par les Amendements,
+      à savoir : - la nécessité d''une évaluation périodique du régime d''aides afin d''en mesurer l''efficacité
+      et d''adapter les paramètres du dispositif à l''évolution du marché des véhicules électriques, dans
+      un …'
+  - source: avis/8577-08#2
+    quote: '-  La Chambre de Commerce constate que les Amendements sous avis revêtent un caractère essentiellement
+      technique et juridique, visant à répondre aux oppositions formelles du Conseil d''État, sans modifier
+      substantiellement le régime d''aides prévu par le Projet initial. -  Elle accueille favorablement
+      l''inscription directe dans la loi des plafonds et montants d''aides. -  Elle salue la nouvelle
+      …'
+  - source: avis/8577-08#8
+    quote: Elle accueille favorablement l'insertion, à l'article 2, d'une définition de l'« organisme
+      de contrôle agréé » par référence à la loi modifiée du 21 décembre 2007, en réponse à l'opposition
+      formelle du Conseil d'État.
+key_changes:
+- provision: article 1
+  doc: 8577/05
+  issuer:
+  - Gouvernement Frieden
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change: []
+    mentions: []
+  evidence:
+  - source: amendment/8577-05#4
+    quote: 'L''article 1 er du même projet de loi est modifié comme suit : 1° Le paragraphe 1 er est remplacé
+      comme suit : « La présente loi a pour objet de promouvoir les investissements relatifs à des installations
+      non accessibles au public permettant la recharge de véhicules électriques.'
+- provision: article 3
+  doc: 8577/05
+  issuer:
+  - Gouvernement Frieden
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change: []
+    mentions: []
+  evidence:
+  - source: amendment/8577-05#14
+    quote: 'Point 1° : cette adaptation de la référence vise à tenir compte des modifications de l''article
+      3, paragraphe 6.'
+- provision: article 2
+  doc: 8577/05
+  issuer:
+  - Gouvernement Frieden
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change: []
+    mentions: []
+  evidence:
+  - source: amendment/8577-05#14
+    quote: 'Point 2° : ce remplacement des mots « borne OCPP » vise à tenir compte des modifications de
+      l''article 2, point 3°.'
+  - source: amendment/8577-05#14
+    quote: 'Points 5° : ce remplacement des mots « borne OCPP » vise à tenir compte des modifications
+      de l''article 2, point 3°.'
+- provision: article 4
+  doc: 8577/05
+  issuer:
+  - Gouvernement Frieden
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change: []
+    mentions:
+    - Conseil d'État
+  evidence:
+  - source: amendment/8577-05#15
+    quote: Cet amendement vise à tenir compte des oppositions formelles du Conseil d'État à l'article
+      4, paragraphe 4, alinéa 1 er .
+- provision: article 3
+  doc: 8577/09
+  issuer:
+  - Commission de l'Environnement, du Climat et de la Biodiversité
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change: []
+    mentions:
+    - Conseil d'État
+  evidence:
+  - source: committee_report/8577-09#26
+    quote: L'article 3 énumère les conditions à remplir afin de pouvoir bénéficier des aides pour l'installation
+      de bornes de charge pour véhicules électriques.
+  - source: committee_report/8577-09#33
+    quote: 'Par le biais d''un amendement gouvernemental, l''article 3 est modifié comme suit : Au paragraphe
+      2, point 2°, une adaptation de référence vise à tenir compte des modifications de l''article 3,
+      paragraphe 6.'
+  - source: committee_report/8577-09#34
+    quote: Le remplacement du paragraphe 6 a pour objet de tenir compte des oppositions formelles du Conseil
+      d'État à l'article 3, paragraphe 6, alinéas 1 er et 2.
+- provision: article 2
+  doc: 8577/09
+  issuer:
+  - Commission de l'Environnement, du Climat et de la Biodiversité
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change:
+    - ajouté
+    mentions: []
+  evidence:
+  - source: committee_report/8577-09#33
+    quote: Au paragraphe 4, alinéa 4, les mots « borne OCPP » sont remplacés par les mots « borne de charge
+      intelligente » et le mot « ILNAS » est ajouté avant les mots « EN ISO 15118-20:2022 » afin de tenir
+      compte des modifications de l'article 2, point 3°.
+- provision: article 5
+  doc: 8577/09
+  issuer:
+  - Commission de l'Environnement, du Climat et de la Biodiversité
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change:
+    - ajouté
+    mentions: []
+  evidence:
+  - source: committee_report/8577-09#53
+    quote: Un amendement gouvernemental a été introduit afin de remplacer l'article 5 en tenant compte
+      de la proposition de retrait du projet de règlement grand-ducal précisant les modalités de calcul
+      et la procédure d'attribution des aides financières pour des bornes de charge privées et des systèmes
+      collectifs de gestion intelligente de charge.

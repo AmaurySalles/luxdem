@@ -1,0 +1,384 @@
+# Gold set, map #83. Review guide and field definitions: README.md in this folder.
+dossier: '8310'
+title: Projet de loi relative à l'Observatoire de l'habitat
+status: draft after mechanical pass; labels (null) to fill on review
+roles:
+- 'author: Henri Kox'
+- 'rapporteur: Gilles Baum'
+oppositions_formelles:
+- doc: 8310/03
+  article: '2'
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - raised
+  evidence:
+  - source: avis/8310-03#8
+    quote: Au vu des développements qui précèdent, le Conseil d'État demande, sous peine d'opposition
+      formelle, soit de supprimer le terme « principalement », soit de modifier l'article sous examen
+      de telle sorte que la liste des données à caractère personnel y mentionnées soit exhaustive.
+  - source: avis/8310-03#8
+    quote: Il demande encore, sous peine d'opposition formelle, que les notions de « conditions de vie
+      du ménage occupant le logement » et de « type de propriétaire des terrains et des immeubles, y compris
+      leurs unités » soient soit supprimées, soit précisées. 2 Selon l'article 2, point 1°, de la loi
+      du 29 novembre 2021 sur les données ouvertes et la réutilisation des informations du secteur public
+      sont …
+- doc: 8310/03
+  article: null
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - raised
+  evidence:
+  - source: avis/8310-03#9
+    quote: Partant, le Conseil d'État demande, sous peine d'opposition formelle pour des raisons d'insécurité
+      juridique, de supprimer les termes « en question » et de compléter la disposition sous revue en
+      précisant la nature des données à caractère personnel y visées.
+- doc: 8310/07
+  article: '92'
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - raised
+  evidence:
+  - source: avis/8310-07#2
+    quote: Dans son avis précité, le Conseil d'État avait formulé une opposition formelle à l'égard des
+      articles 1 er à 3 du projet de loi sous avis pour violation de l'article 92 de la Constitution,
+      faute notamment pour le projet de loi de se prononcer sur l'indépendance de l'Observatoire de l'habitat,
+      ci-après « Observatoire », quant à ses outils d'observation, ses constats et ses propositions, ses
+      …
+- doc: 8310/07
+  article: null
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - maintained
+  evidence:
+  - source: avis/8310-07#3
+    quote: Au vu des développements qui précèdent, le Conseil d'État doit maintenir l'opposition formelle
+      formulée à l'encontre des articles 1 er à 3.
+- doc: 8310/07
+  article: null
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - lifted
+  evidence:
+  - source: avis/8310-07#4
+    quote: Une solution permettant de garantir une indépendance à l'Observatoire et de lever l'opposition
+      formelle pourrait consister soit à créer une administration avec un coordinateur comme chef d'administration
+      avec un cadre du personnel propre, soit à nommer, au sein de l'Observatoire, un coordinateur, dont
+      la durée du mandat serait à fixer par la loi, et qui exerce ses fonctions à temps plein 1 .
+- doc: 8310/07
+  article: null
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - lifted
+  evidence:
+  - source: avis/8310-07#7
+    quote: Le Conseil d'État constate que les auteurs des amendements précisent, à l'article 6, alinéa
+      2, précité, que les données visées sont celles mentionnées à l'article 5, de sorte qu'il est en
+      mesure de lever son opposition formelle.
+- doc: 8310/07
+  article: '92'
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - raised
+  evidence:
+  - source: avis/8310-07-2#2
+    quote: Dans son avis précité, le Conseil d'État avait formulé une opposition formelle à l'égard des
+      articles 1 er à 3 du projet de loi sous avis pour violation de l'article 92 de la Constitution,
+      faute notamment pour le projet de loi de se prononcer sur l'indépendance de l'Observatoire de l'habitat,
+      ci-après « Observatoire », quant à ses outils d'observation, ses constats et ses propositions, ses
+      …
+- doc: 8310/07
+  article: null
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - maintained
+  evidence:
+  - source: avis/8310-07-2#3
+    quote: Au vu des développements qui précèdent, le Conseil d'État doit maintenir l'opposition formelle
+      formulée à l'encontre des articles 1 er à 3.
+- doc: 8310/07
+  article: null
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - lifted
+  evidence:
+  - source: avis/8310-07-2#4
+    quote: Une solution permettant de garantir une indépendance à l'Observatoire et de lever l'opposition
+      formelle pourrait consister soit à créer une administration avec un coordinateur comme chef d'administration
+      avec un cadre du personnel propre, soit à nommer, au sein de l'Observatoire, un coordinateur, dont
+      la durée du mandat serait à fixer par la loi, et qui exerce ses fonctions à temps plein 1 .
+- doc: 8310/07
+  article: null
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - lifted
+  evidence:
+  - source: avis/8310-07-2#8
+    quote: Le Conseil d'État constate que les auteurs des amendements précisent, à l'article 6, alinéa
+      2, précité, que les données visées sont celles mentionnées à l'article 5, de sorte qu'il est en
+      mesure de lever son opposition formelle.
+- doc: 8310/10
+  article: '92'
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - lifted
+  evidence:
+  - source: avis/8310-10#0
+    quote: Compte tenu de ces modifications, le Conseil d'État est en mesure de lever l'opposition formelle
+      formulée à l'égard des articles 1 er à 3 du fait que le texte amendé ne se heurte dès lors plus
+      à l'article 92 de la Constitution.
+positions:
+- actor:
+  - Chambre des Fonctionnaires et Employés publics
+  doc: 8310/01
+  stance: null
+  scope: whole
+  hints:
+    for: 1
+  evidence:
+  - source: avis/8310-01#4
+    quote: Pour le reste, les dispositions du projet de loi, qui sont essentiellement de nature technique,
+      n'appellent pas d'observations supplémentaires de la part de la Chambre des fonctionnaires et employés
+      publics, qui y marque donc son accord, sous la réserve des considérations qui précèdent.
+- actor:
+  - Chambre de Commerce
+  doc: 8310/02
+  stance: null
+  scope: whole
+  hints:
+    reserved: 2
+  evidence:
+  - source: avis/8310-02#2
+    quote: En effet, l'expression « personnes morales de droit privé actives dans le domaine du logement
+      » n'est pas définie et revêt une portée trop large. -  Elle demande également des précisions concernant
+      le deuxième alinéa de l'article 6 portant sur la pseudonymisation des données personnelles. - 
+      La Chambre de Commerce est en mesure d'approuver le projet de loi sous avis, sous réserve de la
+      prise …
+  - source: avis/8310-02#6
+    quote: Au premier alinéa, la Chambre de Commerce pourrait proposer de modifier comme suit « ~~En~~
+      Dans le respect des règles relatives à la transmission et au traitement des données à caractère
+      personnel (…) ». * Après consultation de ses ressortissants, la Chambre de Commerce est en mesure
+      d'approuver le projet de loi sous avis sous réserve de la prise en compte de ses remarques.
+- actor:
+  - Chambre de Commerce
+  doc: 8310/05
+  stance: null
+  scope: whole
+  hints:
+    for: 1
+    against: 2
+  evidence:
+  - source: avis/8310-05#2
+    quote: '-  La Chambre de Commerce souhaite l''inclusion d''un représentant du secteur privé au sein
+      du nouvellement constitué Comité d''accompagnement de l''Observatoire de l''habitat, dans une démarche
+      d''objectivité. -  Elle réitère ses demandes de clarification quant à la rémunération des personnes
+      morales de droit privé concernées par la transmission et la pseudonymisation des données exigées
+      dans le …'
+  - source: avis/8310-05#13
+    quote: 'Pour éviter la possibilité d''une égalité lors des délibérations du Comité, il est proposé
+      d''ajouter un alinéa contenant la clause suivante : « En cas de partage des voix, celle du coordinateur
+      est prépondérante » * Après consultation de ses ressortissants, la Chambre de Commerce ne peut approuver
+      les amendements gouvernementaux et le projet de règlement grand-ducal sous avis que sous réserve
+      de …'
+  - source: avis/8310-05#8
+    quote: La Chambre de Commerce accueille favorablement la formalisation du cadre de gouvernance de
+      l'Observatoire et la création d'un Comité d'accompagnement dédié.
+- actor:
+  - Syndicat des villes et communes luxembourgeoises
+  doc: 8310/06
+  stance: null
+  scope: whole
+  hints: {}
+  evidence: []
+- actor:
+  - Commission nationale pour la protection des données
+  doc: 8310/09
+  stance: null
+  scope: whole
+  hints:
+    for: 2
+    reserved: 1
+  evidence:
+  - source: avis/8310-09#21
+    quote: La CNPD relève que l'alinéa 2de l'article 7 du projet de loi tel qu'amendé conditionne l'accès
+      aux données du RNPP par les centres de recherches publics « sous réserve de garanties suffisantes
+      concernant la protection des données et, en particulier, une séparation fonctionnelle entre les
+      personnes prenant le contact avec les personnes concernées aux fins de l'enquête et les personnes
+      effectuant …
+  - source: avis/8310-09#5
+    quote: En l'espèce, la Commission nationale comprend que la mission d'intérêt public de l'Observatoire
+      découle de ses missions précisées à l'article 1 er du projet de loi, de sorte qu'elle se rallie
+      aux observations du Conseil d'Etat 8 . 4 V. avis du Conseil d'Etat du 10 décembre 2024 relatif à
+      l'Observatoire de l'habitat, doc. parl. n° 8310/03. 5 V. avis complémentaire du Conseil d'Etat du
+      24 février …
+  - source: avis/8310-09#22
+    quote: Ainsi, la Commission nationale salue que les auteurs du projet de loi aient précisé de manière
+      explicite et limitative les finalités du traitement de données recueillies dans le cadre des enquêtes.
+key_changes:
+- provision: article 2
+  doc: 8310/04
+  issuer:
+  - Gouvernement Frieden
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change: []
+    mentions: []
+  evidence:
+  - source: amendment/8310-04#13
+    quote: À l'article 2, les alinéas 1 er et 2 sont reformulés au regard de l'article 92 de la Constitution
+      afin de préciser l'indépendance de l'Observatoire et l'autorité du ministre.
+- provision: article 5
+  doc: 8310/04
+  issuer:
+  - Gouvernement Frieden
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change:
+    - ajouté
+    mentions:
+    - Conseil d'État
+  evidence:
+  - source: amendment/8310-04#15
+    quote: Le nouvel article 5 est proposé afin de répondre aux observations formulées par le Conseil
+      d'État concernant la nécessité de préciser la nature des données à caractère personnel traitées
+      par l'Observatoire.
+- provision: article 6
+  doc: 8310/04
+  issuer:
+  - Gouvernement Frieden
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change: []
+    mentions:
+    - Conseil d'État
+  evidence:
+  - source: amendment/8310-04#17
+    quote: 1° Cet amendement vise à répondre aux observations formulées par le Conseil d'État concernant
+      l'imprécision de l'article 6, alinéa 2 dans sa version initiale.
+  - source: amendment/8310-04#29
+    quote: L'Observatoire ayant obtenu différents jeux de données pseudonymisées en vertu du présent article
+      6, peut les utiliser dans une même analyse afin de mener ses missions. ~~, mais pas d'une façon
+      qui~~ ~~permettrait de réidentifier les personnes.~~ Chapitre 2 - Traitements des données à caractère
+      personnel L'Observatoire anonymise ou détruit les jeux de données pseudonymisées ~~à caractère …
+- provision: article 4
+  doc: 8310/04
+  issuer:
+  - Gouvernement Frieden
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change: []
+    mentions: []
+  evidence:
+  - source: amendment/8310-04#18
+    quote: Le RGPD définit en son article 4 la pseudonymisation comme « le traitement de données à caractère
+      personnel de telle façon que celles-ci ne puissent plus être attribuées à une personne concernée
+      précise sans avoir recours à des informations supplémentaires, pour autant que ces informations
+      supplémentaires soient conservées séparément et soumises à des mesures techniques et organisationnelles
+      …
+- provision: article 5
+  doc: 8310/08
+  issuer:
+  - Commission du Logement et de l'Aménagement du territoire
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change: []
+    mentions:
+    - Conseil d'État
+  evidence:
+  - source: amendment/8310-08#2
+    quote: La Commission tient compte des recommandations et propositions de texte formulées par le Conseil
+      d'État à l'endroit de l'article 5, alinéa 2, point 3°, dans sa teneur amendée. *
+- provision: article 6
+  doc: 8310/11
+  issuer:
+  - Commission du Logement et de l'Aménagement du territoire
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change: []
+    mentions:
+    - Commission nationale pour la protection des données
+  evidence:
+  - source: committee_report/8310-11#15
+    quote: La Commission nationale pour la protection des données est d'avis que la notion de « personnes
+      morales de droit privé actives dans le domaine du logement », prévue à l'article 6, alinéa 1 er
+      , mérite d'être précisée afin de délimiter le périmètre des entités tenues à la transmission des
+      données.
+- provision: article 92
+  doc: 8310/11
+  issuer:
+  - Commission du Logement et de l'Aménagement du territoire
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change: []
+    mentions: []
+  evidence:
+  - source: committee_report/8310-11#29
+    quote: Les alinéas 1 er et 2 sont reformulés au regard de l'article 92 de la Constitution afin de
+      préciser l'indépendance de l'Observatoire et l'autorité du Ministre.
+- provision: article 4
+  doc: 8310/11
+  issuer:
+  - Commission du Logement et de l'Aménagement du territoire
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change: []
+    mentions: []
+  evidence:
+  - source: committee_report/8310-11#50
+    quote: Le RGPD définit en son article 4 la pseudonymisation comme « le traitement de données à caractère
+      personnel de telle façon que celles-ci ne puissent plus être attribuées à une personne concernée
+      précise sans avoir recours à des informations supplémentaires, pour autant que ces informations
+      supplémentaires soient conservées séparément et soumises à des mesures techniques et organisationnelles
+      …
+- provision: article 32
+  doc: 8310/11
+  issuer:
+  - Commission du Logement et de l'Aménagement du territoire
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change: []
+    mentions: []
+  evidence:
+  - source: committee_report/8310-11#55
+    quote: En effet, selon l'article 32 du RGPD, qui est d'application directe, le responsable du traitement
+      ou le sous-traitant mettent en œuvre les mesures techniques et organisationnelles appropriées afin
+      de garantir un niveau de sécurité adapté au risque.

@@ -1,0 +1,376 @@
+# Gold set, map #83. Review guide and field definitions: README.md in this folder.
+dossier: '8353'
+title: Projet de loi portant introduction d'un paquet de mesures en vue de la relance du marché du logement
+  et portant modification 1° de la loi modifiée du 22 frimaire an VII organique de l'enregistrement ;
+  2° de la loi modifiée du 4 décembre 1967 concernant l'impôt sur le revenu ; 3° de la loi modifiée du
+  7 août 2023 relative aux aides individuelles au logement ; 4° de la loi du 7 août 2023 relative au logement
+  abordable
+status: draft after mechanical pass; labels (null) to fill on review
+roles:
+- 'author: Claude Meisch'
+- 'author: Gilles Roth'
+- 'rapporteur: Diane Adehm'
+- 'rapporteur: Gilles Baum'
+oppositions_formelles:
+- doc: 8353/03
+  article: null
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - raised
+  evidence:
+  - source: avis/8353-03#15
+    quote: Le Conseil d'État exige dès lors, sous peine d'opposition formelle, de ne faire référence qu'aux
+      dispositions des lois ayant servi de bases légales aux normes inférieures.
+- doc: 8353/03
+  article: null
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - raised
+  evidence:
+  - source: avis/8353-03#23
+    quote: Au vu des développements qui précèdent, le Conseil d'État demande, sous peine d'opposition
+      formelle pour des raisons d'insécurité juridique, de reformuler le dispositif sous examen.
+- doc: 8353/09
+  article: null
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - lifted
+  evidence:
+  - source: avis/8353-09#1
+    quote: Au regard de l'amendement sous examen et des modifications opérées à l'amendement 4, le Conseil
+      d'État est en mesure de lever son opposition formelle y relative.
+- doc: 8353/09
+  article: null
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - lifted
+  evidence:
+  - source: avis/8353-09#4
+    quote: Partant, le Conseil d'État est en mesure de lever son opposition formelle.
+- doc: 8353/09
+  article: '25'
+  ground: null
+  resolved: null
+  how: null
+  hints:
+  - lifted
+  evidence:
+  - source: avis/8353-09#5
+    quote: L'amendement sous examen visant à donner suite à l'opposition formelle formulée à l'endroit
+      de l'article 25, point 1°, du projet de loi sous rubrique, le Conseil d'État est en mesure de lever
+      son opposition formelle.
+positions:
+- actor:
+  - Chambre des Métiers
+  doc: 8353/01
+  stance: null
+  scope: whole
+  hints:
+    for: 15
+    reserved: 3
+  evidence:
+  - source: avis/8353-01#11
+    quote: '- réintroduction du régime de transfert en neutralité fiscale d''une plus-value immobilière
+      sous réserve que celle-ci soit transférée sur un immeuble de remplacement destiné à des fins de
+      gestion locative sociale ou sur un immeuble respectant les exigences relatives aux classes de performance
+      énergétique, d''isolation thermique et de performance environnementale A+ (mesure limitée à l''année
+      2024) …'
+  - source: avis/8353-01#20
+    quote: Un régime de transfert en neutralité fiscale d'une plus-value immobilière sera temporairement
+      réintroduit pour l'année 2024 sous réserve que celle-ci soit transférée sur un immeuble de remplacement
+      destiné à des fins de gestion locative sociale ou sur un immeuble respectant les exigences relatives
+      aux classes de performance énergétique, d'isolation thermique et de performance environnementale
+      A+.
+  - source: avis/8353-01#25
+    quote: Malgré le fait que la prime locative pourrait être un élément favorisant l'entrée sur le marché
+      du travail de jeunes salariés qualifiés, la Chambre des Métiers note que le paiement d'une telle
+      prime, qui ne serait pas à interpréter comme une libéralité à la discrétion de l'employeur, représentera
+      une charge relativement limitée dans les entreprises de grande taille, disposant de réserves …
+- actor:
+  - Chambre des Fonctionnaires et Employés publics
+  doc: 8353/02
+  stance: null
+  scope: whole
+  hints:
+    for: 1
+    reserved: 1
+  evidence:
+  - source: avis/8353-02#13
+    quote: Sous la réserve des remarques qui précèdent, la Chambre des fonctionnaires et employés publics
+      se déclare d'accord avec les projets de loi et de règlements grand-ducaux lui soumis pour avis.
+  - source: avis/8353-02#13
+    quote: Pour le reste, la Chambre approuve les différentes mesures prévues par les textes sous avis,
+      et notamment la hausse des plafonds en matière d'aides individuelles au logement.
+- actor:
+  - Chambre de Commerce
+  doc: 8353/04
+  stance: null
+  scope: whole
+  hints:
+    for: 6
+    reserved: 1
+  evidence:
+  - source: avis/8353-04#16
+    quote: Dans le même ordre d'idées, le Paquet Logement réintroduit temporairement pour l'année 2024
+      le régime de transfert en neutralité fiscale d'une plus-value immobilière, et ce sous réserve que
+      celle-ci soit transférée sur un immeuble de remplacement destiné à des fins de gestion locative
+      sociale ou sur un immeuble de remplacement qui est un bâtiment d'habitation atteignant le niveau
+      A+ dans les …
+  - source: avis/8353-04#2
+    quote: '-  La Chambre de Commerce accueille favorablement l''orientation générale du Paquet Logement
+      qui vise à redynamiser l''ensemble du marché immobilier. -  Elle est cependant d''avis qu''il y
+      a lieu de mettre en œuvre sans tarder des réformes plus structurelles afin de disposer d''une politique
+      du logement holistique qui garantira un niveau d''offre durablement plus élevé. -  Dans ce contexte,
+      elle …'
+  - source: avis/8353-04#6
+    quote: En outre, suite à la réunion nationale « logement » qui s'est tenue en date du 22 février 2024,
+      la Chambre de Commerce salue la volonté du Gouvernement d'adopter très rapidement une nouvelle série
+      de mesures, qui seront élaborées conjointement avec le secteur privé.
+- actor:
+  - Ordre des Architectes et des Ingénieurs-Conseils
+  doc: 8353/06
+  stance: null
+  scope: whole
+  hints:
+    for: 2
+    reserved: 1
+  evidence:
+  - source: avis/8353-06#14
+    quote: Ce projet de règlement grand-ducal ne soulève pas d'observation de la part de l'OAI. * L'OAI
+      est en mesure de marquer son accord sur le présent projet de loi sous réserve de la prise en compte
+      de ses remarques.
+  - source: avis/8353-06#6
+    quote: '- L''OAI partage les initiatives prises afin de rétablir la confiance des investisseurs et
+      du secteur de la construction, et de relancer la demande en matière de logement, qui est actuellement
+      au point mort, avec l''objectif d''éviter de graves conséquences en matière d''emploi dans le secteur
+      de la construction. - L''OAI indique qu''elle accueille favorablement toutes mesures et actions
+      concrètes, …'
+  - source: avis/8353-06#10
+    quote: A l'article 21, l'OAI salue la nouvelle proposition, du point de vue du montant et de la durée
+      d'application, d'une déduction plafonnée en relation avec un amortissement supplémentaire de 4 pour
+      cent en l'année de l'achèvement (au prorata des mois entiers au cours desquels les immeubles ou
+      parties d'immeubles bâtis sont considérés comme achevés) et les six années suivantes, qui s'ajoute
+      à …
+- actor:
+  - Chambre des Métiers
+  doc: 8353/07
+  stance: null
+  scope: whole
+  hints:
+    for: 2
+  evidence:
+  - source: avis/8353-07#3
+    quote: Elle salue expressément le paquet de mesures arrêté par le Gouvernement, en ce que celui-ci
+      vise à renforcer le secteur de la construction et, ce faisant, de maintenir les emplois.
+  - source: avis/8353-07#4
+    quote: Dans ce contexte, elle salue l'ambition du Gouvernement d'arrêter des mesures concrètes dans
+      un délai de 3 mois. * Compte tenu des remarques qui précèdent, la Chambre des Métiers est en mesure
+      d'approuver les amendements parlementaires prévus par le projet de loi sous rubrique.
+- actor:
+  - Chambre des Salariés
+  doc: 8353/08
+  stance: null
+  scope: whole
+  hints:
+    for: 6
+    against: 1
+    reserved: 1
+  evidence:
+  - source: avis/8353-08#24
+    quote: La CSL rejette l'introduction du crédit d'impôt location au profit des investisseurs-bailleurs.
+  - source: avis/8353-08#8
+    quote: '- 1) Hausse temporaire du crédit d''impôt sur les droits d''enregistrement des actes notariés
+      immobiliers, communément appelé « Bëllegen Akt », à 40 000 euros pour les acquisitions d''immeubles
+      documentées entre le 1 er janvier 2024 et le 31 décembre 2024 ; - 2) Introduction d''un nouveau
+      crédit d''impôt sur les droits d''enregistrement pour des acquisitions d''immeubles destinés à servir
+      d''habitation …'
+  - source: avis/8353-08#53
+    quote: Etant donné que cette modification permet de soulager les propriétaires-occupants et les primo-acquéreurs,
+      soutien qui est fort nécessaire au vu de l'évolution des prix immobiliers sur la dernière décennie
+      et de l'envolée récente et abrupte des taux d'intérêt, notre Chambre salue la hausse du plafond
+      annuel des intérêts déductibles en relation avec l'habitation occupée par le propriétaire.
+- actor:
+  - Chambre de Commerce
+  doc: 8353/11
+  stance: null
+  scope: whole
+  hints:
+    for: 2
+  evidence:
+  - source: avis/8353-11#5
+    quote: Si la Chambre de Commerce salue la mesure précitée, elle se demande toutefois s'il ne serait
+      pas utile d'y apporter des modifications afin d'amplifier son impact.
+  - source: avis/8353-11#6
+    quote: Finalement et comme déjà indiqué dans son Avis Initial, suite à la réunion nationale « logement
+      » qui s'est tenue le 22 février 2024, la Chambre de Commerce salue la volonté du Gouvernement d'adopter
+      très rapidement une nouvelle série de mesures, qui seront élaborées conjointement avec le secteur
+      privé.
+key_changes:
+- provision: article 18
+  doc: 8353/05
+  issuer:
+  - Commission des Finances
+  - Commission du Logement et de l'Aménagement du territoire
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change:
+    - ajouté
+    mentions:
+    - Conseil d'État
+  evidence:
+  - source: amendment/8353-05#9
+    quote: Afin de lever l'opposition formelle émise par le Conseil d'État à l'égard de l'article 18 du
+      projet de loi, les Commissions proposent de suivre la demande du Conseil d'État de regrouper les
+      dispositions initialement prévues dans le projet de règlement grand-ducal portant exécution de l'article
+      102, alinéa 8, de la loi modifiée du 4 décembre 1967 concernant l'impôt sur le revenu dans un article
+      …
+- provision: article 4
+  doc: 8353/10
+  issuer:
+  - Commission des Finances
+  - Commission du Logement et de l'Aménagement du territoire
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change:
+    - ajouté
+    mentions: []
+  evidence:
+  - source: committee_report/8353-10#53
+    quote: S'agissant de l'introduction d'une faveur fiscale nouvelle en cours d'année, il est prévu que
+      les demandeurs de l'abattement pouvant en bénéficier rétroactivement se présentent auprès du bureau
+      compétent, afin de signer une déclaration d'acceptation reprenant les conditions prévues à l'article
+      4 projeté.
+- provision: article 14
+  doc: 8353/10
+  issuer:
+  - Commission des Finances
+  - Commission du Logement et de l'Aménagement du territoire
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change:
+    - affaibli
+    mentions: []
+  evidence:
+  - source: committee_report/8353-10#59
+    quote: Afin d'accélérer les effets incitatifs de la mesure du quart-taux prévue à l'article 14, et
+      afin de limiter la spéculation immobilière, le point 1° propose d'adapter au niveau de l'article
+      99bis L.I.R. le délai de spéculation dans le cadre d'une vente d'immeubles d'une période de deux
+      ans à une période de cinq ans.
+- provision: article 102
+  doc: 8353/10
+  issuer:
+  - Commission des Finances
+  - Commission du Logement et de l'Aménagement du territoire
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change:
+    - ajouté
+    mentions:
+    - Conseil d'État
+  evidence:
+  - source: committee_report/8353-10#62
+    quote: Dans son avis, le Conseil d'État note que l'article, tel que déposé, vise à conférer une nouvelle
+      teneur à l'article 102 de la loi modifiée du 4 décembre 1967 concernant l'impôt sur le revenu, ci-après
+      « L.I.R. », en remplaçant l'alinéa 8 actuellement en vigueur dudit article par un alinéa 8 nouveau.
+  - source: committee_report/8353-10#62
+    quote: L'article 102, alinéa 8, nouveau, L.I.R., constitue la base légale du projet de règlement grand-ducal
+      portant exécution de l'article 102, alinéa 8, de la loi modifiée du 4 décembre 1967 concernant l'impôt
+      sur le revenu (n° CE 61.766) dont le Conseil d'État a été saisi parallèlement au présent projet
+      de loi et qui vise à réintroduire le régime de transfert en neutralité fiscale d'une plus-value
+      …
+- provision: article 18
+  doc: 8353/10
+  issuer:
+  - Commission des Finances
+  - Commission du Logement et de l'Aménagement du territoire
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change:
+    - ajouté
+    mentions:
+    - Conseil d'État
+  evidence:
+  - source: committee_report/8353-10#65
+    quote: Dans son avis complémentaire du 26 avril 2024, le Conseil d'État note que l'amendement ci-avant
+      a pour objet de remplacer le libellé de l'article 18 afin d'y prévoir la suppression de l'article
+      102, alinéa 8, de la loi modifiée du 4 décembre 1967 concernant l'impôt sur le revenu, ci-après
+      « L.I.R. », qui constitue le fondement légal du projet de règlement grand-ducal portant exécution
+      de …
+  - source: committee_report/8353-10#66
+    quote: 'Afin de remédier aux oppositions formelles du Conseil d''État formulées à l''endroit de l''article
+      18 du projet de loi et tout en tenant compte de ses observations d''ordre légistique relatives à
+      la phrase liminaire, les commissions décident d''amender l''article 19 comme suit :'
+  - source: committee_report/8353-10#74
+    quote: Afin de remédier aux oppositions formelles du Conseil d'État à l'endroit de l'article 18, les
+      commissions décident d'insérer dans la L.I.R., par l'intermédiaire d'un article 102quater nouveau,
+      les conditions essentielles relatives au transfert des plus-values initialement prévues dans le
+      projet de règlement portant exécution de l'article 102, alinéa 8, de la loi modifiée du 4 décembre
+      1967 …
+- provision: article 19
+  doc: 8353/10
+  issuer:
+  - Commission des Finances
+  - Commission du Logement et de l'Aménagement du territoire
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change:
+    - ajouté
+    mentions: []
+  evidence:
+  - source: committee_report/8353-10#65
+    quote: Dans la même logique, les auteurs prévoient de modifier également l'article 19 du projet de
+      loi sous rubrique afin de regrouper les dispositions du projet de règlement grand-ducal précité
+      dans un article 102quater distinct à insérer dans la L.I.R.
+- provision: article 99ter
+  doc: 8353/10
+  issuer:
+  - Commission des Finances
+  - Commission du Logement et de l'Aménagement du territoire
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change:
+    - ajouté
+    mentions: []
+  evidence:
+  - source: committee_report/8353-10#89
+    quote: L'alinéa 14 nouveau a pour objet de régler la procédure du transfert de la plus-value dégagée
+      par application de l'article 99ter L.I.R. sur un immeuble acquis en remplacement.
+- provision: article 25
+  doc: 8353/10
+  issuer:
+  - Commission des Finances
+  - Commission du Logement et de l'Aménagement du territoire
+  change: null
+  stage: null
+  trigger_actor: null
+  hints:
+    change: []
+    mentions:
+    - Conseil d'État
+  evidence:
+  - source: committee_report/8353-10#115
+    quote: 'Afin de remédier à l''opposition formelle du Conseil d''État émise à l''égard de l''article
+      25, point 1° du projet de loi, les commissions décident d''amender la disposition précitée comme
+      suit :'
