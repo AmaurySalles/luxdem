@@ -508,6 +508,27 @@ def ingest_published_laws_command(
 
 @safe_clt
 @typer_app.command()
+def embed_chd_documents_command(
+    numbers: list[str] = typer.Argument(None, help="Dossier numbers (default: all dossiers)"),
+) -> None:
+    """
+    Embed avis, amendments, prises de position, rapports de commission and unpublished textes
+    votés (#87). Run scrape-dossier-pages-command and ingest-published-laws-command first.
+    """
+    from app.db_model import Dossier
+    from app.methodo.chd_document_pipeline import chd_document_pipeline
+
+    with Session(engine) as session:
+        query = select(Dossier).order_by(Dossier.number)
+        if numbers:
+            query = query.where(Dossier.number.in_(numbers))
+        report = chd_document_pipeline(session, list(session.exec(query).all()))
+        typer.echo(f"Documents embedded: {len(report.embedded)}, "
+                   f"stale chunks removed: {report.removed_chunks}, failed: {report.failed}")
+
+
+@safe_clt
+@typer_app.command()
 def analyze_topic_command(
     topic: str = typer.Argument(..., help="Topic to analyze, e.g. 'logement abordable'"),
     k_laws: int = typer.Option(5, help="Number of top laws to include"),

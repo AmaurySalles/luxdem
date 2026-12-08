@@ -66,6 +66,18 @@ Follow-ups are listed in `.claude/MEMORY.md`.
 
 ---
 
+## 2026-12 — CHD documents of the first expansion, typed by file name
+
+**Issue**: [#83](https://github.com/AmaurySalles/luxdem/issues/83) (types from [#87](https://github.com/AmaurySalles/luxdem/issues/87), metadata [#91](https://github.com/AmaurySalles/luxdem/issues/91))
+
+**Decision**: `scrape-dossier-pages-command` now also stores every `wdocs-pub.chd.lu` link of the page, from the 'Documents' block and the activity timeline, in `dossier_document` (URL, label, kind, doc number), replaced on each scrape. The kind comes from the file name suffix (`20260720_Avis_3.pdf` → `Avis`, `ChdDocumentKind`), the doc number from the label (`8535/10`, `8713/01A`). `embed-chd-documents-command` parses with Docling (through the parse cache) and embeds avis (`doc_type: avis`), government and parliamentary amendments (`amendment`), prises de position du Gouvernement (`government_position`) and rapports de commission (`committee_report`), plus the texte voté of a dossier with no published law (`law`, `text_source: texte_vote`). Chunk metadata adds `doc_number`, `doc_kind`, `label` and `doc_ref`; passages are cited `<doc_type>/<doc_ref>#<chunk>`, e.g. `avis/8535-10#3`. Chunks of documents no longer on the page, and of a texte voté once its law is published, are deleted on the next run.
+
+**Why**: titles change across eras ('Avis de la Chambre de Commerce' vs 'Avis de chambre(s) professionnelle(s) : Chambre de Commerce'); the file name suffix does not (#84). The URL is the key, not the doc number: 8535/13 has two uploads (May and July amendments), and the second gets `doc_ref` `8535-13-2`. Re-uploads change the URL, so stale chunks are found by URL. `resource` is left as is: it only holds the first scrape of the 'Documents' block (#89).
+
+**Not embedded**: bulletins de vote (already structured votes, #119), the dispense du second vote (a dated activity of the legislative trail), PVs, vote séparé and corrigendum (deferred by #87), résumé and dossier complet (out). Pages are not yet in chunk metadata: adding them means changing `parsing/`, which invalidates the whole parse cache; left for the parse rental of PR D.
+
+---
+
 ## 2026-12 — Published laws from Legilux, one chunk per article
 
 **Issue**: [#112](https://github.com/AmaurySalles/luxdem/issues/112) (map [#83](https://github.com/AmaurySalles/luxdem/issues/83), first PR of the #87 expansion)

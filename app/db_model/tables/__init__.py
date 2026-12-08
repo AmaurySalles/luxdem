@@ -8,6 +8,7 @@ from app.db_model.tables.dossier import Dossier
 from app.db_model.tables.dossier_law import DossierLaw
 from app.db_model.tables.dossier_page import DossierActivity
 from app.db_model.tables.dossier_page import DossierCommission
+from app.db_model.tables.dossier_page import DossierDocument
 from app.db_model.tables.dossier_page import DossierRapporteur
 from app.db_model.tables.dossier_page import VoteBulletin
 from app.db_model.tables.dossier_summary import DossierSummary
@@ -33,6 +34,7 @@ __all__ = [
     'Dossier',
     'DossierActivity',
     'DossierCommission',
+    'DossierDocument',
     'DossierLaw',
     'DossierRapporteur',
     'DossierSummary',

@@ -1,7 +1,10 @@
 """
 Reads the facts CHD open data lacks from a dossier's chd.lu page (#119): commissions,
-rapporteurs, vote bulletin links and the dated activities of the procedure.
+rapporteurs, vote bulletin links, the dated activities of the procedure, and every document
+link (#83: the 'Documents' block and the activity timeline, which holds rapports, PVs and
+textes votés).
 """
+import re
 from dataclasses import dataclass
 from datetime import date
 from datetime import datetime
@@ -9,10 +12,15 @@ from datetime import datetime
 import requests
 from bs4 import BeautifulSoup
 
+from app.domain_model import ChdDocumentKind
+from app.domain_model import document_kind
+
 _TIMEOUT_S = 30
 _BULLETIN_MARK = "Bulletin"
 _COMMISSION_HEADINGS = {"Commission", "Commissions"}
 _TOGGLE_TEXT = " Bouton graphique servant à afficher"  # a collapsible list's button label
+_DOCUMENT_HOST = "https://wdocs-pub.chd.lu/"
+_DOC_NUMBER = re.compile(r"^(\d{4}[A-Za-z]?/\d{2}[A-Z]?)\b")  # '8535/16 - …', '8713/01A - …'
 
 
 @dataclass(frozen=True)
@@ -23,11 +31,39 @@ class Activity:
 
 
 @dataclass(frozen=True)
+class DocumentLink:
+    url: str
+    label: str  # link text, e.g. '8535/10 - Avis du Conseil d'État'
+    kind: ChdDocumentKind
+    doc_number: str | None  # '8535/10'; None for PVs, votes and textes votés
+
+
+@dataclass(frozen=True)
 class DossierPageFacts:
     commission_titles: list[str]
     rapporteur_names: list[str]
     bulletin_urls: list[str]
     activities: list[Activity]
+    documents: list[DocumentLink]
+
+
+def _documents(soup: BeautifulSoup) -> list[DocumentLink]:
+    """
+    Every chd.lu document link on the page, first label per URL.
+
+    NOTE: one doc number can have two URLs (8535/13: amendments of May and July): the URL is
+    the key, the doc number is not.
+    """
+    documents: dict[str, DocumentLink] = {}
+    for link in soup.select(f'a[href^="{_DOCUMENT_HOST}"]'):
+        url = link["href"]
+        if url in documents:
+            continue
+        label = " ".join(link.get_text(" ", strip=True).split())
+        number = _DOC_NUMBER.match(label)
+        documents[url] = DocumentLink(url=url, label=label, kind=document_kind(url),
+                                      doc_number=number[1] if number else None)
+    return list(documents.values())
 
 
 def _activities(soup: BeautifulSoup) -> list[Activity]:
@@ -84,6 +120,7 @@ def parse_dossier_page(html: str) -> DossierPageFacts:
         rapporteur_names=rapporteurs,
         bulletin_urls=list(dict.fromkeys(bulletins)),
         activities=_activities(soup),
+        documents=_documents(soup),
     )
 
 

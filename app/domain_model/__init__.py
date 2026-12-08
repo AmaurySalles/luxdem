@@ -9,6 +9,8 @@ from app.domain_model.ballot import BallotKind
 from app.domain_model.ballot import PoliticalGroupType
 from app.domain_model.ballot import VoteChoice
 from app.domain_model.ballot import VoteStage
+from app.domain_model.chd_document_kind import ChdDocumentKind
+from app.domain_model.chd_document_kind import document_kind
 from app.domain_model.doc_type import DocType
 from app.domain_model.dossier_status import DossierStatus
 from app.domain_model.dossier_type import DossierType
@@ -25,6 +27,7 @@ __all__ = [
     'PLOTLY_TOOLS',
     "BallotKind",
     "BillHolder",
+    "ChdDocumentKind",
     "DocType",
     "DossierStatus",
     "DossierType",
@@ -38,4 +41,5 @@ __all__ = [
     "TrailStep",
     "VoteChoice",
     "VoteStage",
+    "document_kind",
 ]
