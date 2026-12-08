@@ -170,11 +170,14 @@ def _ballot_block(ballot: BallotRecord) -> dmc.AccordionItem:
                             'bulletin lisible : leur titulaire reste inconnu.', color='yellow',
                             mt='xs')
                   if ballot.unresolved_proxies else dmc.Box())
+    dissent = (dmc.Text('Contre la majorité de son groupe : ' + ' ; '.join(
+        f'{seat.deputy} ({seat.political_group}, {seat.choice.value})'
+        for seat in ballot.dissenters), fz=13, mt='xs') if ballot.dissenters else dmc.Box())
     return dmc.AccordionItem([
         dmc.AccordionControl(dmc.Group([
             dmc.Text(f'{ballot.held_at:%d.%m.%Y} — {ballot.label}', fw=600, fz=14),
             tally(ballot)], justify='space-between', pr='md')),
-        dmc.AccordionPanel([party_table(ballot), unresolved,
+        dmc.AccordionPanel([party_table(ballot), unresolved, dissent,
                             dmc.Title('Vote de chaque député(e)', order=6, mt='md'), seats]),
     ], value=f'{ballot.label}{ballot.held_at}')
 

@@ -19,6 +19,7 @@ from app.db_model.retrievers.chd_opendata_retriever import retrieve_vote_bulleti
 from app.db_model.tables.chd_opendata import Ballot
 from app.db_model.tables.dossier import Dossier
 from app.db_model.tables.dossier_page import DossierActivity
+from app.db_model.tables.dossier_page import DossierAuthor
 from app.db_model.tables.dossier_page import DossierCommission
 from app.db_model.tables.dossier_page import DossierDocument
 from app.db_model.tables.dossier_page import DossierRapporteur
@@ -91,6 +92,8 @@ def _store_page_facts(session: Session, dossier: Dossier, facts: DossierPageFact
                       deputies: list[KnownDeputy]) -> None:
     replace_dossier_page_facts(
         session, dossier.id,
+        authors=[DossierAuthor(dossier_id=dossier.id, name=a.name, chd_deputy_id=a.chd_deputy_id)
+                 for a in facts.authors],
         commissions=[DossierCommission(dossier_id=dossier.id, commission_title=t)
                      for t in facts.commission_titles],
         rapporteurs=[DossierRapporteur(dossier_id=dossier.id, name=n,

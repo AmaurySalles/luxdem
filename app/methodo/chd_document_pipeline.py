@@ -9,8 +9,8 @@ Reads the document lists stored by `scrape-dossier-pages-command` (`dossier_docu
 NOTE: bulletins de vote are already structured votes (#119) and the dispense du second vote
 is a dated activity of the legislative trail, so neither is embedded.
 """
-import re
 from collections import Counter
+from datetime import date
 from dataclasses import dataclass
 from dataclasses import field
 from typing import Any  # chunk metadata, as Chroma stores it
@@ -24,6 +24,7 @@ from app.db_model.retrievers.dossier_retriever import retrieve_dossier_law
 from app.db_model.tables.dossier import Dossier
 from app.db_model.tables.dossier_page import DossierDocument
 from app.domain_model import ChdDocumentKind
+from app.domain_model import upload_date
 from app.methodo.chroma import embed_and_store_in_chroma
 from app.methodo.chroma import get_create_chroma_vectorstore
 from app.methodo.evidence import DocType
@@ -45,7 +46,6 @@ DOC_TYPE_OF_KIND = {
 # `text_source` of a texte voté standing in for an unpublished law; the published law's
 # chunks carry `published_law` (law_pipeline)
 VOTED_TEXT = "texte_vote"
-_UPLOAD_DATE = re.compile(r"/(\d{8})_[^/]+$")
 
 
 @dataclass
@@ -104,7 +104,7 @@ def _with_doc_refs(dossier_number: str, documents: list[DossierDocument],
     Each document with its citation key: `8535-10` from doc number 8535/10, `8535-13-2` for
     the second upload sharing a number, `8535-20260715_TexteVote` without a number.
     """
-    by_upload = sorted(documents, key=lambda d: _upload_date(d.url))
+    by_upload = sorted(documents, key=lambda d: upload_date(d.url) or date.min)
     seen: Counter[str] = Counter()
     refs = []
     for document in by_upload:
@@ -161,8 +161,3 @@ def _remove_stale_chunks(vectorstore: Chroma, dossier_number: str, keep_urls: se
         log.info(f"#{dossier_number}: removing {len(stale)} chunks of replaced documents")
         vectorstore.delete(ids=stale)
     return len(stale)
-
-
-def _upload_date(url: str) -> str:
-    match = _UPLOAD_DATE.search(url)
-    return match[1] if match else ""

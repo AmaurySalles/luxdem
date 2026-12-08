@@ -59,6 +59,25 @@ class BallotRecord:
     def unresolved_proxies(self) -> int:
         return sum(not seat.owner_known for seat in self.seats)
 
+    @property
+    def dissenters(self) -> list[SeatRecord]:
+        """
+        Seats voting otherwise than their group's majority (#86 `dissent`).
+
+        NOTE: a group without a strict majority among its cast votes has no dissenters;
+        not taking part is not dissent.
+        """
+        majority = {}
+        for group, counts in self.by_group.items():
+            cast = {choice: n for choice, n in counts.items()
+                    if choice is not VoteChoice.PasParticipe}
+            top = max(cast, key=cast.__getitem__, default=None)
+            if top is not None and 2 * cast[top] > sum(cast.values()):
+                majority[group] = top
+        return [seat for seat in self.seats
+                if seat.choice is not VoteChoice.PasParticipe
+                and majority.get(seat.political_group, seat.choice) is not seat.choice]
+
 
 @dataclass(frozen=True)
 class DossierRecord:

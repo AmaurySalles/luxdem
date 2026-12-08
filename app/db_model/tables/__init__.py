@@ -1,3 +1,8 @@
+from app.db_model.tables.actor import Actor
+from app.db_model.tables.actor import ActorAlias
+from app.db_model.tables.actor import Affiliation
+from app.db_model.tables.actor import DocumentIssuer
+from app.db_model.tables.actor import DossierRole
 from app.db_model.tables.chd_opendata import Ballot
 from app.db_model.tables.chd_opendata import BallotDossier
 from app.db_model.tables.chd_opendata import CommissionMembership
@@ -7,6 +12,7 @@ from app.db_model.tables.chd_opendata import SeatVote
 from app.db_model.tables.dossier import Dossier
 from app.db_model.tables.dossier_law import DossierLaw
 from app.db_model.tables.dossier_page import DossierActivity
+from app.db_model.tables.dossier_page import DossierAuthor
 from app.db_model.tables.dossier_page import DossierCommission
 from app.db_model.tables.dossier_page import DossierDocument
 from app.db_model.tables.dossier_page import DossierRapporteur
@@ -25,6 +31,11 @@ from app.db_model.tables.resource import Resource
 from app.db_model.tables.topic_analysis_run import TopicAnalysisRun
 
 __all__ = [
+    'Actor',
+    'ActorAlias',
+    'Affiliation',
+    'DocumentIssuer',
+    'DossierRole',
     'Ballot',
     'BallotDossier',
     'CoalitionStatement',
@@ -33,6 +44,7 @@ __all__ = [
     'Deputy',
     'Dossier',
     'DossierActivity',
+    'DossierAuthor',
     'DossierCommission',
     'DossierDocument',
     'DossierLaw',

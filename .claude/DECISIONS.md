@@ -66,6 +66,18 @@ Follow-ups are listed in `.claude/MEMORY.md`.
 
 ---
 
+## 2026-12 — Actor registry, without a model
+
+**Issue**: [#83](https://github.com/AmaurySalles/luxdem/issues/83) (design [#90](https://github.com/AmaurySalles/luxdem/issues/90), roster [#93](https://github.com/AmaurySalles/luxdem/issues/93))
+
+**Decision**: `build-actors-command` fills `actor` (person, party, government, ministry, committee, conseil_etat, chamber, other_body), `actor_alias` and dated, sourced `affiliation` rows, plus two fact tables that need no model: `document_issuer` (who issued each avis, amendment, prise de position, rapport) and `dossier_role` (author, rapporteur). Persons come from CHD open data deputies and gouvernement.lu members, keyed on their chd.lu id when `/fr/deputies` or an author link gives it, else matched on (surname, first name) like vote bulletins. Issuers are read from document titles (`actor_names.py`): Conseil d'État, the five chambres professionnelles, other bodies; government amendments and prises de position go to the government in office on the upload date; parliamentary amendments and rapports to the committees named. Ministries come from government functions ('Ministre délégué au Tourisme' → 'Ministère du Tourisme'). The four governments since 2009 and their coalition parties are constants (`GOVERNMENTS`). Authors now come from the dossier page (`dossier_author`, with chd.lu ids), since `dossier.authors` holds '2 Auteurs' for several. The dossier page lists deputies voting against their group's strict majority (dissent).
+
+**Why**: #90 keeps deterministic facts out of the model. Actors are never deleted, so the fact rows of the extraction pass can reference their ids; affiliations, issuers and roles are rebuilt each run. Names no roster knows become `is_unresolved` persons for review, not guesses.
+
+**Not yet**: renamed ministries and committees are separate actors until reviewed (Commission du Logement → … et de l'Aménagement du territoire); committee membership from the rapport's composition list; positions, oppositions formelles and triggers (model extraction, after the gold set).
+
+---
+
 ## 2026-12 — Intent vs enacted in the per-law verdict
 
 **Issue**: [#83](https://github.com/AmaurySalles/luxdem/issues/83) (fields from [#86](https://github.com/AmaurySalles/luxdem/issues/86), types from [#87](https://github.com/AmaurySalles/luxdem/issues/87))

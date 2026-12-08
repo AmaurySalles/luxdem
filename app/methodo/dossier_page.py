@@ -15,6 +15,7 @@ from bs4 import BeautifulSoup
 from app.domain_model import ChdDocumentKind
 from app.domain_model import document_kind
 
+DEPUTY_LINK = re.compile(r"^/fr/deputy/(?P<id>\d+)$")
 _TIMEOUT_S = 30
 _BULLETIN_MARK = "Bulletin"
 _COMMISSION_HEADINGS = {"Commission", "Commissions"}
@@ -39,7 +40,14 @@ class DocumentLink:
 
 
 @dataclass(frozen=True)
+class PageAuthor:
+    name: str
+    chd_deputy_id: int | None  # from the `/fr/deputy/{id}` link of a deputy author
+
+
+@dataclass(frozen=True)
 class DossierPageFacts:
+    authors: list[PageAuthor]
     commission_titles: list[str]
     rapporteur_names: list[str]
     bulletin_urls: list[str]
@@ -87,6 +95,27 @@ def _activities(soup: BeautifulSoup) -> list[Activity]:
     return sorted(activities, key=lambda a: a.day)
 
 
+def _authors(soup: BeautifulSoup) -> list[PageAuthor]:
+    """
+    The 'Auteur' field: a minister, deputy, commission or body ('Claude Meisch'); deputies
+    link to their chd.lu page.
+
+    NOTE: with several authors the field is a link ('2 Auteurs') to a modal listing them.
+    """
+    items = soup.select("#dossier-modal li")
+    if not items:
+        dt = next((dt for dt in soup.select("dl dt") if dt.get_text(strip=True) == "Auteur"),
+                  None)
+        items = [dd] if dt and (dd := dt.find_next_sibling("dd")) else []
+    authors: dict[str, PageAuthor] = {}
+    for item in items:
+        link = item.select_one('a[href^="/fr/deputy/"]')
+        match = DEPUTY_LINK.match(link["href"]) if link else None
+        name = item.get_text(strip=True)
+        authors.setdefault(name, PageAuthor(name, int(match["id"]) if match else None))
+    return list(authors.values())
+
+
 def _rapporteur_names(soup: BeautifulSoup) -> list[str]:
     for dt in soup.select("dl dt"):
         if dt.get_text(strip=True) == "Rapporteur" and (dd := dt.find_next_sibling("dd")):
@@ -116,6 +145,7 @@ def parse_dossier_page(html: str) -> DossierPageFacts:
     bulletins = [a["href"] for a in soup.select("a[href]")
                  if _BULLETIN_MARK in a["href"] and a["href"].lower().endswith(".pdf")]
     return DossierPageFacts(
+        authors=_authors(soup),
         commission_titles=_commission_titles(soup, rapporteurs),
         rapporteur_names=rapporteurs,
         bulletin_urls=list(dict.fromkeys(bulletins)),
