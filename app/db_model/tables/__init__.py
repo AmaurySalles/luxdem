@@ -5,6 +5,7 @@ from app.db_model.tables.chd_opendata import Deputy
 from app.db_model.tables.chd_opendata import OpenDataImport
 from app.db_model.tables.chd_opendata import SeatVote
 from app.db_model.tables.dossier import Dossier
+from app.db_model.tables.dossier_law import DossierLaw
 from app.db_model.tables.dossier_page import DossierActivity
 from app.db_model.tables.dossier_page import DossierCommission
 from app.db_model.tables.dossier_page import DossierRapporteur
@@ -32,6 +33,7 @@ __all__ = [
     'Dossier',
     'DossierActivity',
     'DossierCommission',
+    'DossierLaw',
     'DossierRapporteur',
     'DossierSummary',
     'DossierVerdict',

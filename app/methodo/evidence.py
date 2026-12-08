@@ -4,7 +4,10 @@ Evidence retrieval for summaries and verdicts (#101): verbatim passages with sta
 - Search is grouped by document: one long law can't fill every slot (all 10 chunks of
   "mobilisation des terrains à bâtir" came from 8082, #100).
 - Each passage has an id the verdict cites (`dossier/8589#42`, `onh/note-38.pdf#3`,
-  `coalition#120`); `find_citations` checks a verdict's citations against the passages it saw.
+  `coalition#120`, `law/8535#12`); `find_citations` checks a verdict's citations against the
+  passages it saw.
+- A chunk's `anchor` metadata, when set, replaces its chunk index in the id: published laws
+  have no pages, so they are cited by article (#112).
 """
 import re
 from enum import Enum
@@ -33,6 +36,7 @@ class DocType(Enum):
     DOSSIER = "dossier"
     ONH = "onh"
     COALITION = "coalition"
+    LAW = "law"  # the published law of an enacted dossier (#112)
 
 
 class Passage(BaseModel):
@@ -47,10 +51,10 @@ class DocEvidence(BaseModel):
 
 
 def doc_key(metadata: dict[str, Any]) -> str:
-    """Document key of a chunk: `dossier/<number>`, `onh/<file>` or `coalition`."""
+    """Chunk's document key: `dossier/<number>`, `law/<number>`, `onh/<file>` or `coalition`."""
     doc_type = DocType(metadata["doc_type"])
-    if doc_type is DocType.DOSSIER:
-        return f"dossier/{metadata['number']}"
+    if doc_type in (DocType.DOSSIER, DocType.LAW):
+        return f"{doc_type.value}/{metadata['number']}"
     if doc_type is DocType.ONH:
         # pre-fix chunks carry absolute file:// urls, post-fix ones `onh/<file>`
         return f"onh/{Path(metadata['source_url']).name}"
@@ -58,7 +62,8 @@ def doc_key(metadata: dict[str, Any]) -> str:
 
 
 def to_passage(text: str, metadata: dict[str, Any]) -> Passage:
-    return Passage(id=f"{doc_key(metadata)}#{metadata['chunk_index']}", text=text)
+    anchor = metadata.get("anchor", metadata["chunk_index"])
+    return Passage(id=f"{doc_key(metadata)}#{anchor}", text=text)
 
 
 def retrieve_documents(vectorstore: Chroma, query: str, doc_type: DocType, n_docs: int,
@@ -93,9 +98,9 @@ def retrieve_passages(vectorstore: Chroma, query: str, doc_type: DocType, k: int
 
 
 def retrieve_dossier_passages(vectorstore: Chroma, query: str, dossier_number: str,
-                              k: int) -> list[Passage]:
-    """The `k` passages of one dossier closest to `query`."""
-    where = {"$and": [{"doc_type": DocType.DOSSIER.value}, {"number": dossier_number}]}
+                              k: int, doc_type: DocType = DocType.DOSSIER) -> list[Passage]:
+    """The `k` passages of one dossier's dépôt (or its published law) closest to `query`."""
+    where = {"$and": [{"doc_type": doc_type.value}, {"number": dossier_number}]}
     return _search_passages(vectorstore, query, where, k)
 
 

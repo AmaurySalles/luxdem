@@ -27,6 +27,7 @@ from app.methodo.verdict_per_law.analyzer import LawUnderReview
 log = logger_get(__name__)
 
 K_LAW_PASSAGES = 8
+K_ENACTED_PASSAGES = 6  # articles of the published law (#112)
 K_COALITION = 6
 N_ONH_REPORTS = 3
 # Stored as the verdict's model_used: a new model or a new prompt regenerates it
@@ -52,6 +53,9 @@ def dossier_verdict_pipeline(session: Session, dossiers: list[Dossier]) -> None:
             coalition=retrieve_passages(vectorstore, summary, DocType.COALITION, K_COALITION),
             law_passages=retrieve_dossier_passages(vectorstore, SUMMARY_FOCUS_QUERY,
                                                    dossier.number, K_LAW_PASSAGES),
+            enacted_passages=retrieve_dossier_passages(vectorstore, SUMMARY_FOCUS_QUERY,
+                                                       dossier.number, K_ENACTED_PASSAGES,
+                                                       doc_type=DocType.LAW),
             onh=[passage for doc in onh_docs for passage in doc.passages],
         )
         persist_dossier_verdict(session, dossier.id, verdict.model_dump_json(), VERDICT_VERSION)

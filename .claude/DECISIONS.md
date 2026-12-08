@@ -66,6 +66,18 @@ Follow-ups are listed in `.claude/MEMORY.md`.
 
 ---
 
+## 2026-12 — Published laws from Legilux, one chunk per article
+
+**Issue**: [#112](https://github.com/AmaurySalles/luxdem/issues/112) (map [#83](https://github.com/AmaurySalles/luxdem/issues/83), first PR of the #87 expansion)
+
+**Decision**: `ingest-published-laws-command` asks the Legilux SPARQL endpoint which law each dossier became (`jolux:parliamentDraftId` → `hasResultingLegalResource`), stores it in `dossier_law` (ELI, title, document/publication/entry-into-force dates), and embeds the `/jo` Akoma Ntoso XML from `legilux.public.lu/filestore` as `doc_type: law`. `parsing/akoma_ntoso.py` makes one chunk per top-level article, with its chapter heading prepended; articles an amending law quotes stay inside the article that inserts them, and list labels (`1°`, `a)`, `i)`) are generated from `scl:symbol`. Chunk metadata (#91): `doc_type`, dossier `number`, `source_url`, `chunk_index`, `text_source` (`published_law`), `heading_path`, and `anchor`, the article number (`Art. 1er` → `1`). When a chunk has an `anchor`, its passage id uses it instead of the chunk index: `law/8535#12`. The per-law verdict (prompt v5) gets up to 6 articles as "Enacted text", next to the dépôt's passages, and is told to follow the published law where the two differ.
+
+**Why**: the dépôt shows intent; only the Journal officiel text has legal force, and its XML is clean (no OCR, no reading-order problems, #85). Laws have no pages, so the article is the natural citation unit. The embedder already splits over-long chunks (#51), so long articles are not cut.
+
+**Not yet**: the CHD texte voté fallback for voted-but-unpublished dossiers, and every other #87 type (next PRs).
+
+---
+
 ## 2026-11 — Government members and author parties from gouvernement.lu, with sources
 
 **Issue**: [#119](https://github.com/AmaurySalles/luxdem/issues/119)

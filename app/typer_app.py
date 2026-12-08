@@ -488,6 +488,26 @@ def _echo_statement_scores(session: Session, chapters: list[str]) -> None:
 
 @safe_clt
 @typer_app.command()
+def ingest_published_laws_command(
+    numbers: list[str] = typer.Argument(None, help="Dossier numbers (default: all dossiers)"),
+) -> None:
+    """
+    Link dossiers to their published law on Legilux and embed each law per article (#112).
+    """
+    from app.db_model import Dossier
+    from app.methodo.law_pipeline import published_law_pipeline
+
+    with Session(engine) as session:
+        query = select(Dossier).order_by(Dossier.number)
+        if numbers:
+            query = query.where(Dossier.number.in_(numbers))
+        dossiers = list(session.exec(query).all())
+        failed = published_law_pipeline(session, dossiers)
+        typer.echo(f"Dossiers checked: {len(dossiers)}, laws failed: {failed}")
+
+
+@safe_clt
+@typer_app.command()
 def analyze_topic_command(
     topic: str = typer.Argument(..., help="Topic to analyze, e.g. 'logement abordable'"),
     k_laws: int = typer.Option(5, help="Number of top laws to include"),
