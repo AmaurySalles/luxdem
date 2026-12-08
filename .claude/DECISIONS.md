@@ -66,6 +66,18 @@ Follow-ups are listed in `.claude/MEMORY.md`.
 
 ---
 
+## 2026-12 — Intent vs enacted in the per-law verdict
+
+**Issue**: [#83](https://github.com/AmaurySalles/luxdem/issues/83) (fields from [#86](https://github.com/AmaurySalles/luxdem/issues/86), types from [#87](https://github.com/AmaurySalles/luxdem/issues/87))
+
+**Decision**: the per-law verdict (prompt v6) adds `intent_summary` (dépôt), `enacted_summary` (published law, else texte voté, said to be unpublished) and `key_changes[]` = {provision, change: ajouté|supprimé|renforcé|affaibli, stage: amendement gouvernemental|parlementaire, cited explanation}, each through the same citation checks as the rest. `text_stage` (publié | voté | amendé | déposé) is computed from `dossier_law` and `dossier_document`, not asked of the model. Besides the dépôt, enacted text, coalition and ONH passages, the model sees a dossier's best amendments (3 docs × 3 passages), avis (3 × 2), rapport de commission (1 × 4) and prise de position (1 × 2), grouped under each document's chd.lu title and searched with one change-focused query. Delivery is judged on the enacted text only.
+
+**Why**: #86 ranks intent vs enacted first. Rapports are cited for the commission's own reasons only: they paraphrase the avis (cite the avis itself) and their rapporteur usually belongs to the majority. A provision missing from the retrieved passages is not "supprimé": the model sees only some passages.
+
+**Not yet**: `trigger` (who caused a change), positions, oppositions formelles, author/rapporteur as actors: they need the actor tables of #90 (PR D).
+
+---
+
 ## 2026-12 — CHD documents of the first expansion, typed by file name
 
 **Issue**: [#83](https://github.com/AmaurySalles/luxdem/issues/83) (types from [#87](https://github.com/AmaurySalles/luxdem/issues/87), metadata [#91](https://github.com/AmaurySalles/luxdem/issues/91))

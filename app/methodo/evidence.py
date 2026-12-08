@@ -27,6 +27,10 @@ _SKIPPED_HEADING = "LE LOGEMENT en chiffres"
 SUMMARY_FOCUS_QUERY = ("politique du logement : logements abordables, terrains à bâtir et "
                        "aménagement du territoire, aides au logement, loyers et "
                        "fiscalité immobilière")
+# Searches a dossier's amendments, avis and rapport for how and why its text changed (#86)
+CHANGE_FOCUS_QUERY = ("modifications du projet de loi : dispositions ajoutées, supprimées, "
+                      "renforcées ou affaiblies par amendement, oppositions formelles du Conseil "
+                      "d'État et raisons des modifications")
 _CITATION = re.compile(r"\[([^\[\]]*#\d+[^\[\]]*)\]")
 _SENTENCE_END = re.compile(r"(?<=[.!?\]])\s+(?=[A-ZÀ-Ý«\"])")
 MAX_IDS_PER_SENTENCE = 3  # more is "citation dumping": unreviewable (#103 round 1)
