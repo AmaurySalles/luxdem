@@ -10,7 +10,11 @@ from app.db_model.tables.dossier_page import DossierCommission
 from app.db_model.tables.dossier_page import DossierRapporteur
 from app.db_model.tables.dossier_page import VoteBulletin
 from app.db_model.tables.dossier_summary import DossierSummary
-from app.db_model.tables.dossier_verdict import DossierVerdict
+from app.db_model.tables.verdict_per_law.dossier_verdict import DossierVerdict
+from app.db_model.tables.verdict_per_promise.coalition_statement import CoalitionStatement
+from app.db_model.tables.verdict_per_promise.coalition_statement import CoalitionTopic
+from app.db_model.tables.verdict_per_promise.statement_verdict import StatementVerdict
+from app.db_model.tables.verdict_per_promise.statement_verdict import StatementVerdictDossier
 from app.db_model.tables.government import GovernmentMandate
 from app.db_model.tables.government import PartyStatement
 from app.db_model.tables.onh_publication import OnhPublication
@@ -21,6 +25,8 @@ from app.db_model.tables.topic_analysis_run import TopicAnalysisRun
 __all__ = [
     'Ballot',
     'BallotDossier',
+    'CoalitionStatement',
+    'CoalitionTopic',
     'CommissionMembership',
     'Deputy',
     'Dossier',
@@ -36,6 +42,8 @@ __all__ = [
     'PartyStatement',
     'Resource',
     'SeatVote',
+    'StatementVerdict',
+    'StatementVerdictDossier',
     'TopicAnalysisRun',
     'VoteBulletin',
 ]

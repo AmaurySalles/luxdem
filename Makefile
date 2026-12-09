@@ -63,6 +63,12 @@ insert-onh-from-dir:		##insert-dossier-embedings Insert dossier embedings into t
 insert-coalition-doc:
 	docker exec luxdem_backend python3 -m app.typer_app ingest-coalition-agreement-command
 
+extract-statements:		##@docker Per-promise verdicts, step 1: cut a chapter of the coalition agreement into scored Statements (usage: make extract-statements CHAPTER=Logement)
+	docker exec luxdem_backend python3 -m app.typer_app extract-statements-command "$(CHAPTER)"
+
+analyze-statements:		##@docker Per-promise verdicts, step 2: judge the Statements of a chapter (usage: make analyze-statements CHAPTER=Logement)
+	docker exec luxdem_backend python3 -m app.typer_app analyze-statements-command "$(CHAPTER)"
+
 local-venv:  ##@local Create .venv with MPS PyTorch + project requirements (omits CPU-only torch index used in Dockerfile-dev)
 	python3.13 -m venv $(VENV)
 	$(PYTHON) -m pip install --upgrade pip

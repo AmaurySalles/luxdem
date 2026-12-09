@@ -101,9 +101,37 @@ _Avoid_: Diff, amendment (an amendment is one possible trigger)
 The Actor and source document that caused a Key change.
 _Avoid_: Cause, reason
 
-**Topic verdict**:
-The judgement, per topic, of whether coalition commitments are delivered, read from Dossier profiles, with only voted or published text counting as delivery.
-_Avoid_: Topic analysis result, scorecard (that is the UI)
+**Topic**:
+One sub-section of the coalition agreement, identified by its heading path (e.g. `Logement > Location-vente`); a sub-section split over several chunks is still one Topic. The entry point for readers.
+_Avoid_: Chunk, theme, chapter (a chapter holds many Topics)
+
+**Topic query**:
+A free-text subject a user types to search laws, ONH reports and coalition excerpts (the older topic analysis).
+_Avoid_: Topic
+
+**Statement**:
+One atomic action or claim extracted from a Topic, with the sentence of the agreement it quotes; context counts as a Statement too. The unit the per-promise verdict judges.
+_Avoid_: Commitment, promise (only a Statement with high Engagement is one), chunk
+
+**Engagement**:
+How far a Statement binds the Government to act, from 0 (context, no action) to 1 (a concrete promise to implement). Statements are judged from a threshold on it.
+_Avoid_: Kind, commitment level
+
+**Verifiability**:
+How well one could check that a Statement was carried out, from 0 (vague) to 1 (precise, numbered, named). Never a filter; shown with the verdict.
+_Avoid_: Precision, accuracy
+
+**Instrument**:
+The means by which a Statement would be carried out: legislation, regulation, funding, investment, study, institution or other. It decides what finding no law means.
+_Avoid_: Commitment type
+
+**Statement verdict**:
+The judgement on one Statement from the dossiers filed since the Government took office: tenu, partiellement tenu, en cours, sans suite or non vérifiable, with only published text counting as delivery.
+_Avoid_: Topic verdict (a Topic has none: it shows the distribution of its Statements' verdicts)
+
+**Law verdict**:
+The judgement on one Dossier: which coalition commitments it acts on and how far, and how it relates to ONH findings.
+_Avoid_: Dossier verdict (that is the table's name), per-law analysis
 
 **Actor record**:
 An Actor's Positions, Oppositions formelles, Triggers and votes across many Dossiers.

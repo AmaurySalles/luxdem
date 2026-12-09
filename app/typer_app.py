@@ -403,7 +403,7 @@ def analyze_dossiers_command(
     Per-law verdicts on coalition commitments, stored for the dossier pages.
     """
     from app.db_model.retrievers.dossier_retriever import retrieve_dossiers_by_numbers
-    from app.methodo.dossier_verdict_pipeline import dossier_verdict_pipeline
+    from app.methodo.verdict_per_law.pipeline import dossier_verdict_pipeline
 
     with Session(engine) as session:
         dossiers = retrieve_dossiers_by_numbers(session, numbers)
@@ -412,6 +412,78 @@ def analyze_dossiers_command(
             typer.echo(f"Unknown dossiers: {sorted(missing)}")
             return
         dossier_verdict_pipeline(session, dossiers)
+
+
+@safe_clt
+@typer_app.command()
+def extract_statements_command(
+    chapters: list[str] = typer.Argument(
+        ..., help="Chapter titles of the coalition agreement, e.g. Logement"),
+) -> None:
+    """
+    Per-promise verdicts, step 1: cut each Topic (sub-section) of the given chapters of the
+    coalition agreement into scored Statements.
+    """
+    from app.methodo.verdict_per_promise.pipeline import statement_extraction_pipeline
+
+    _create_missing_tables()
+    with Session(engine) as session:
+        statement_extraction_pipeline(session, chapters)
+        _echo_statement_scores(session, chapters)
+
+
+@safe_clt
+@typer_app.command()
+def analyze_statements_command(
+    chapters: list[str] = typer.Argument(
+        ..., help="Chapter titles of the coalition agreement, e.g. Logement"),
+) -> None:
+    """
+    Per-promise verdicts, step 2: judge each Statement of the given chapters that is engaged
+    enough against the dossiers filed since the Government took office.
+    Run extract-statements-command first.
+    """
+    from app.methodo.verdict_per_promise.pipeline import statement_verdict_pipeline
+    from app.methodo.verdict_per_promise.pipeline import topic_verdict_distributions
+
+    _create_missing_tables()
+    with Session(engine) as session:
+        statement_verdict_pipeline(session, chapters)
+        for topic in topic_verdict_distributions(session, chapters):
+            counts = ", ".join(f"{count} {assessment.value}"
+                               for assessment, count in topic.assessments.items()) or "aucun verdict"
+            typer.echo(f"{topic.heading_path}: {counts} | {topic.without_assessment} sans "
+                       f"évaluation, {topic.awaiting_verdict} en attente, "
+                       f"{topic.below_threshold} sous le seuil")
+
+
+def _create_missing_tables() -> None:
+    """
+    Create the tables that do not exist yet.
+
+    Purpose: the per-promise commands may run before the Dash app, which is what creates
+    tables at startup, has been restarted with their new tables.
+    """
+    from app import db_model  # noqa: F401 — registers every table on SQLModel.metadata
+
+    SQLModel.metadata.create_all(engine)
+
+
+def _echo_statement_scores(session: Session, chapters: list[str]) -> None:
+    """Print each Topic's Statements with their scores, to review an extraction run."""
+    from app.db_model.retrievers.verdict_per_promise.statement_retriever import retrieve_coalition_statements
+    from app.db_model.retrievers.verdict_per_promise.statement_retriever import retrieve_coalition_topics
+    from app.methodo.verdict_per_promise.pipeline import ENGAGEMENT_THRESHOLD
+    from app.methodo.verdict_per_promise.pipeline import normalised_engagement
+
+    engagement = normalised_engagement(retrieve_coalition_statements(session))
+    for topic in retrieve_coalition_topics(session, chapters):
+        typer.echo(f"\n{topic.heading_path}")
+        for statement in retrieve_coalition_statements(session, [topic.id]):
+            judged = "x" if engagement[statement.id] >= ENGAGEMENT_THRESHOLD else " "
+            instrument = statement.instrument.value if statement.instrument else "?"
+            typer.echo(f"  [{judged}] eng {statement.engagement:.2f} | vér "
+                       f"{statement.verifiability:.2f} | {instrument:<14} | {statement.text}")
 
 
 @safe_clt

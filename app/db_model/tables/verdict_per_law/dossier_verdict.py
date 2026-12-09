@@ -6,7 +6,7 @@ from sqlmodel import Field, SQLModel
 
 
 class DossierVerdict(SQLModel, table=True):
-    """Per-law verdict on coalition commitments: a LawVerdict (analyzer) as JSON."""
+    """Per-law verdict on coalition commitments: a LawVerdict (verdict_per_law.analyzer) as JSON."""
     __tablename__ = "dossier_verdict"
 
     id: Optional[int] = Field(default=None, primary_key=True)
