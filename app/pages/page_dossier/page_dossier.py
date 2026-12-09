@@ -29,6 +29,7 @@ from app.methodo.evidence import find_citations
 from app.pages.common import display_app_header
 from app.pages.common import main_footer
 from app.pages.common.c_accountability import assessment_badge
+from app.pages.common.c_accountability import change_badge
 from app.pages.common.c_accountability import choice_text
 from app.pages.common.c_accountability import deputy_url
 from app.pages.common.c_accountability import DOSSIER_PATH
@@ -78,7 +79,9 @@ def _verdict_block(record: DossierRecord) -> dmc.Card:
                         withBorder=True, radius='md', p='md')
     cited = {pid for text in [verdict.analysis_text, verdict.conclusion,
                               *verdict.coalition_commitments, *verdict.gaps_identified,
-                              *(f.finding for f in verdict.onh_findings), verdict.onh_conclusion]
+                              *(f.finding for f in verdict.onh_findings), verdict.onh_conclusion,
+                              verdict.intent_summary, verdict.enacted_summary,
+                              *(c.explanation for c in verdict.key_changes)]
              for pid in find_citations(text)}
     passages = [p for p in verdict.passages if p.id in cited]
     return dmc.Card([
@@ -91,6 +94,7 @@ def _verdict_block(record: DossierRecord) -> dmc.Card:
         dmc.Title('Lacunes', order=6, mt='md'),
         dmc.List([dmc.ListItem(g, fz=13) for g in verdict.gaps_identified]
                  or [dmc.ListItem('Aucune relevée', fz=13)]),
+        _changes_block(record),
         _onh_block(record),
         dmc.Accordion([
             dmc.AccordionItem([dmc.AccordionControl('Analyse détaillée'),
@@ -106,6 +110,29 @@ def _verdict_block(record: DossierRecord) -> dmc.Card:
                  'des seuls passages cités ; chaque phrase renvoie à ses sources.',
                  fz=11, c='dimmed', mt='sm'),
     ], withBorder=True, radius='md', p='md')
+
+
+def _changes_block(record: DossierRecord) -> dmc.Stack:
+    """Intent vs enacted text (#86): both summaries and each provision that changed."""
+    verdict = record.verdict
+    if not verdict.intent_summary:
+        return dmc.Stack([])  # verdict from before prompt version 6
+    stage = f' (texte {verdict.text_stage.value})' if verdict.text_stage else ''
+    changes = [dmc.Group([
+        change_badge(c.change),
+        dmc.Stack([dmc.Text(c.provision, fz=13, fw=500),
+                   dmc.Text(c.explanation, fz=13),
+                   dmc.Text(c.stage.value, fz=11, c='dimmed') if c.stage else dmc.Box()],
+                  gap=0, style={'flex': 1}),
+    ], align='flex-start', wrap='nowrap') for c in verdict.key_changes]
+    return dmc.Stack([
+        dmc.Title(f'Du dépôt au texte adopté{stage}', order=6, mt='md'),
+        dmc.Text([dmc.Text('Intention : ', fw=600, span=True), verdict.intent_summary], fz=13),
+        dmc.Text([dmc.Text('Texte adopté : ', fw=600, span=True), verdict.enacted_summary],
+                 fz=13) if verdict.enacted_summary else dmc.Box(),
+        dmc.Stack(changes, gap='xs') if changes
+        else dmc.Text('Aucune modification relevée dans les passages.', fz=13, c='dimmed'),
+    ], gap=4)
 
 
 def _onh_block(record: DossierRecord) -> dmc.Stack:

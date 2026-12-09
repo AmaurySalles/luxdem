@@ -14,8 +14,11 @@ from app.domain_model.chd_document_kind import document_kind
 from app.domain_model.doc_type import DocType
 from app.domain_model.dossier_status import DossierStatus
 from app.domain_model.dossier_type import DossierType
+from app.domain_model.verdict_per_law.law_assessment import ChangeKind
+from app.domain_model.verdict_per_law.law_assessment import ChangeStage
 from app.domain_model.verdict_per_law.law_assessment import LawAssessment
 from app.domain_model.verdict_per_law.law_assessment import OnhStance
+from app.domain_model.verdict_per_law.law_assessment import TextStage
 from app.domain_model.verdict_per_promise.statement import Instrument
 from app.domain_model.verdict_per_promise.statement import StatementAssessment
 from app.domain_model.legislative_trail import BillHolder
@@ -27,6 +30,8 @@ __all__ = [
     'PLOTLY_TOOLS',
     "BallotKind",
     "BillHolder",
+    "ChangeKind",
+    "ChangeStage",
     "ChdDocumentKind",
     "DocType",
     "DossierStatus",
@@ -36,6 +41,7 @@ __all__ = [
     "OnhStance",
     "PoliticalGroupType",
     "StatementAssessment",
+    "TextStage",
     "TopicAnalysisRunStatus",
     "TrailPhase",
     "TrailStep",

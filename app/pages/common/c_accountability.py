@@ -4,6 +4,7 @@ badges, vote tallies per party and the sources line. French only.
 """
 import dash_mantine_components as dmc
 
+from app.domain_model import ChangeKind
 from app.domain_model import LawAssessment
 from app.domain_model import OnhStance
 from app.domain_model import VoteChoice
@@ -32,6 +33,8 @@ _ASSESSMENT_COLOR = {LawAssessment.Delivers: 'green', LawAssessment.Partial: 'ye
                      LawAssessment.Unrelated: 'gray'}
 _STANCE_COLOR = {OnhStance.Follows: 'green', OnhStance.Contradicts: 'red',
                  OnhStance.NotAddressed: 'gray'}
+_CHANGE_COLOR = {ChangeKind.Added: 'blue', ChangeKind.Removed: 'red',
+                 ChangeKind.Strengthened: 'green', ChangeKind.Weakened: 'orange'}
 _CHOICE_COLOR = {VoteChoice.Oui: 'green', VoteChoice.Non: 'red', VoteChoice.Abstention: 'yellow',
                  VoteChoice.PasParticipe: 'gray'}
 _CHOICES = [VoteChoice.Oui, VoteChoice.Non, VoteChoice.Abstention, VoteChoice.PasParticipe]
@@ -49,6 +52,14 @@ def stance_badge(stance: OnhStance | None) -> dmc.Badge:
     if stance is None:
         return dmc.Badge('non qualifié', color='gray', variant='outline', size='sm')
     return dmc.Badge(stance.value, color=_STANCE_COLOR[stance], variant='light', size='sm',
+                     styles={'root': {'maxWidth': 'none', 'overflow': 'visible'},
+                             'label': {'overflow': 'visible', 'textOverflow': 'clip'}})
+
+
+def change_badge(change: ChangeKind | None) -> dmc.Badge:
+    if change is None:
+        return dmc.Badge('modifié', color='gray', variant='outline', size='sm')
+    return dmc.Badge(change.value, color=_CHANGE_COLOR[change], variant='light', size='sm',
                      styles={'root': {'maxWidth': 'none', 'overflow': 'visible'},
                              'label': {'overflow': 'visible', 'textOverflow': 'clip'}})
 
