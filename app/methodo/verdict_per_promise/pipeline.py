@@ -28,6 +28,7 @@ from app.methodo.local_llm import CHAT_MODEL_ID
 from app.methodo.local_llm import get_local_llm_client
 from app.methodo.main_pipeline import OLLAMA_EMBEDDING_MODEL
 from app.methodo.summarizer import get_or_generate_law_summary
+from app.methodo.text_stage import text_stage
 from app.methodo.verdict_per_promise.analyzer import generate_statement_verdict
 from app.methodo.verdict_per_promise.analyzer import STATEMENT_VERDICT_PROMPT_VERSION
 from app.methodo.verdict_per_promise.analyzer import StatementUnderReview
@@ -119,9 +120,10 @@ def statement_verdict_pipeline(session: Session, chapters: list[str] | None = No
     stored = retrieve_statement_verdicts(session, [s.id for s in statements])
     passages = {passage.id: passage for source in load_topic_sources(vectorstore, chapters)
                 for passage in source.passages}
-    eligible = {dossier.number: dossier for dossier in
-                retrieve_dossiers_filed_since(session, GOVERNMENT_START, ELIGIBLE_TYPES)
-                if counts_towards_statements(dossier)}
+    filed = retrieve_dossiers_filed_since(session, GOVERNMENT_START, ELIGIBLE_TYPES)
+    stages = {dossier.number: text_stage(session, dossier) for dossier in filed}
+    eligible = {dossier.number: dossier for dossier in filed
+                if counts_towards_statements(dossier, stages[dossier.number])}
     log.info(f"{len(statements)} statements to judge against {len(eligible)} eligible dossiers")
     for statement in statements:
         cached = stored.get(statement.id)
@@ -132,7 +134,7 @@ def statement_verdict_pipeline(session: Session, chapters: list[str] | None = No
                         f"in the store; re-extract its Topic")
             continue
         log.info(f"Judging statement {statement.id}: {statement.text[:80]}")
-        candidates = retrieve_candidates(vectorstore, statement.text, eligible)
+        candidates = retrieve_candidates(vectorstore, statement.text, eligible, stages)
         summaries = {c.dossier.number: get_or_generate_law_summary(session, vectorstore, client,
                                                                    c.dossier)
                      for c in candidates}

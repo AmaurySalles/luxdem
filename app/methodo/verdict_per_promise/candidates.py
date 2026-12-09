@@ -5,13 +5,18 @@ to a given Statement.
 from dataclasses import dataclass
 from datetime import date
 
+from ecodev_core import logger_get
 from langchain_chroma import Chroma
 
 from app.db_model.tables.dossier import Dossier
-from app.domain_model import DossierStatus
+from app.domain_model import TextStage
 from app.methodo.evidence import DocType
 from app.methodo.evidence import Passage
 from app.methodo.evidence import retrieve_documents
+from app.methodo.evidence import retrieve_dossier_passages
+from app.methodo.text_stage import ENACTED_STAGES
+
+log = logger_get(__name__)
 
 # The Frieden-Bettel government took office: the agreement is its promise, so a bill filed
 # by the previous government is not its action, even when voted later.
@@ -29,17 +34,21 @@ _FETCH_K = 200
 
 @dataclass(frozen=True)
 class CandidateDossier:
-    """A dossier that may act on a Statement, with its passages closest to it."""
+    """
+    A dossier that may act on a Statement, with its passages closest to it: of its enacted text
+    (published law, else texte voté) when it has one, else of its dépôt.
+    """
     dossier: Dossier
+    text_stage: TextStage
     passages: list[Passage]
 
     @property
     def is_published(self) -> bool:
-        """Only a published law counts as delivery; any other status is pending at most."""
-        return self.dossier.status is DossierStatus.Publie
+        """Only a published law counts as delivery; any other stage is pending at most."""
+        return self.text_stage is TextStage.Published
 
 
-def counts_towards_statements(dossier: Dossier) -> bool:
+def counts_towards_statements(dossier: Dossier, stage: TextStage) -> bool:
     """
     True if the dossier may count towards a Statement of the coalition agreement.
 
@@ -52,15 +61,37 @@ def counts_towards_statements(dossier: Dossier) -> bool:
     if dossier.deposit_date is None or dossier.deposit_date < GOVERNMENT_START:
         return False
     if dossier.type == _PROPOSITION_DE_LOI:
-        return dossier.status is DossierStatus.Publie
+        return stage is TextStage.Published
     return dossier.type in ELIGIBLE_TYPES
 
 
 def retrieve_candidates(vectorstore: Chroma, query: str, eligible: dict[str, Dossier],
+                        stages: dict[str, TextStage],
                         n_candidates: int = N_CANDIDATES) -> list[CandidateDossier]:
-    """The eligible dossiers whose passages are closest to `query`, best first."""
+    """
+    The eligible dossiers whose dépôt passages are closest to `query`, best first, each read
+    in its enacted text when it has one (#86).
+
+    NOTE: the dépôt picks the candidates, since every dossier has one; a law's enacted text
+    then replaces it, as delivery is judged on what passed, not on what was proposed.
+    """
     if not eligible:
         return []
     docs = retrieve_documents(vectorstore, query, DocType.DOSSIER, n_candidates,
                               fetch_k=_FETCH_K, where={"number": {"$in": sorted(eligible)}})
-    return [CandidateDossier(eligible[doc.metadata["number"]], doc.passages) for doc in docs]
+    return [_read_in_enacted_text(vectorstore, query, eligible[doc.metadata["number"]],
+                                  stages[doc.metadata["number"]], doc.passages)
+            for doc in docs]
+
+
+def _read_in_enacted_text(vectorstore: Chroma, query: str, dossier: Dossier, stage: TextStage,
+                          depot_passages: list[Passage]) -> CandidateDossier:
+    """The candidate with its enacted text's passages in place of the dépôt's, if embedded."""
+    if stage not in ENACTED_STAGES:
+        return CandidateDossier(dossier, stage, depot_passages)
+    enacted = retrieve_dossier_passages(vectorstore, query, dossier.number, len(depot_passages),
+                                        doc_type=DocType.LAW)
+    if not enacted:
+        log.warning(f"#{dossier.number} is {stage.value} but its text is not embedded; "
+                    f"reading its dépôt")
+    return CandidateDossier(dossier, stage, enacted or depot_passages)

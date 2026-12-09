@@ -13,13 +13,9 @@ from ecodev_core import logger_get
 from langchain_chroma import Chroma
 from sqlmodel import Session
 
-from app.db_model.retrievers.dossier_retriever import retrieve_dossier_documents
-from app.db_model.retrievers.dossier_retriever import retrieve_dossier_law
 from app.db_model.retrievers.verdict_per_law.dossier_verdict_retriever import persist_dossier_verdict
 from app.db_model.retrievers.verdict_per_law.dossier_verdict_retriever import retrieve_dossier_verdict
 from app.db_model.tables.dossier import Dossier
-from app.domain_model import ChdDocumentKind
-from app.domain_model import TextStage
 from app.methodo.chroma import get_create_chroma_vectorstore
 from app.methodo.evidence import CHANGE_FOCUS_QUERY
 from app.methodo.evidence import DocEvidence
@@ -32,6 +28,7 @@ from app.methodo.local_llm import CHAT_MODEL_ID
 from app.methodo.local_llm import get_local_llm_client
 from app.methodo.main_pipeline import OLLAMA_EMBEDDING_MODEL
 from app.methodo.summarizer import get_or_generate_law_summary
+from app.methodo.text_stage import text_stage
 from app.methodo.verdict_per_law.analyzer import generate_dossier_verdict
 from app.methodo.verdict_per_law.analyzer import LAW_VERDICT_PROMPT_VERSION
 from app.methodo.verdict_per_law.analyzer import LawUnderReview
@@ -89,18 +86,6 @@ def dossier_verdict_pipeline(session: Session, dossiers: list[Dossier]) -> None:
             onh=[passage for doc in onh_docs for passage in doc.passages],
         )
         persist_dossier_verdict(session, dossier.id, verdict.model_dump_json(), VERDICT_VERSION)
-
-
-def text_stage(session: Session, dossier: Dossier) -> TextStage:
-    """How far the dossier's text has got, from its stored law and page documents (#86)."""
-    if retrieve_dossier_law(session, dossier.id) is not None:
-        return TextStage.Published
-    kinds = {document.kind for document in retrieve_dossier_documents(
-        session, dossier.id, [ChdDocumentKind.VotedText, ChdDocumentKind.GovernmentAmendment,
-                              ChdDocumentKind.ParliamentaryAmendment])}
-    if ChdDocumentKind.VotedText in kinds:
-        return TextStage.Voted
-    return TextStage.Amended if kinds else TextStage.Tabled
 
 
 def _process_documents(vectorstore: Chroma, dossier_number: str) -> list[DocEvidence]:

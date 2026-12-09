@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from app.domain_model import Instrument
 from app.domain_model import StatementAssessment
+from app.domain_model import TextStage
 from app.methodo.cited_verdict import CitedVerdict
 from app.methodo.cited_verdict import format_passages
 from app.methodo.cited_verdict import generate_cited_verdict
@@ -22,7 +23,7 @@ from app.methodo.verdict_per_promise.candidates import CandidateDossier
 log = logger_get(__name__)
 
 # Bumped with each change to the per-statement prompt, so stored verdicts are regenerated
-STATEMENT_VERDICT_PROMPT_VERSION = 1
+STATEMENT_VERDICT_PROMPT_VERSION = 2  # 2: candidates read in their enacted text (#86)
 _PUBLISHED = "Publié"
 _NOT_PUBLISHED = "Non publié"
 _STATEMENT_SYSTEM_PROMPT = f"""You are an expert in Luxembourg legislative analysis.
@@ -30,7 +31,9 @@ You will receive:
 1. One statement of the coalition agreement 2023-2028 (a government promise), with the
    passage of the agreement it comes from
 2. Candidate laws, bills and draft regulations filed since the Government took office, each
-   marked "{_PUBLISHED}" or "{_NOT_PUBLISHED}": a summary for orientation, then verbatim passages.
+   marked "{_PUBLISHED}" or "{_NOT_PUBLISHED}": a summary for orientation, then verbatim passages
+   of its enacted text when it has one (the published law [law/<number>#<article>], else the
+   texte voté [law/<number>#<n>]), else of the bill as tabled [dossier/...].
    They were found by similarity: some, or all, may have nothing to do with the statement.
 
 {SOURCE_RULES}
@@ -78,6 +81,7 @@ class DossierContribution(BaseModel):
     number: str
     title: str
     published: bool
+    text_stage: TextStage | None = None  # None: stored before prompt version 2
     contribution: str  # what it does for the Statement, with its citations
 
 
@@ -94,9 +98,6 @@ class StatementVerdictResult(CitedVerdict):
     model_assessment: str = ""  # what the model answered, kept when the rules overrule it
     dossiers: list[DossierContribution] = []
     candidates_considered: list[str] = []  # dossier numbers shown to the model
-    # Only the 'Document de dépôt' is embedded: a published law is read as it was filed,
-    # before amendments. Shown with every verdict until voted texts are ingested.
-    text_stage: str = "document de dépôt"
 
 
 def generate_statement_verdict(client: Client,
@@ -132,7 +133,8 @@ def generate_statement_verdict(client: Client,
         "## Candidates",
         *(f"### #{c.dossier.number} — {c.dossier.title}\n"
           f"**Type**: {c.dossier.type} | **Status**: "
-          f"{_PUBLISHED if c.is_published else _NOT_PUBLISHED}\n\n"
+          f"{_PUBLISHED if c.is_published else _NOT_PUBLISHED} | **Text stage**: "
+          f"{c.text_stage.value}\n\n"
           f"Summary: {summaries.get(c.dossier.number, '')}\n\n"
           f"Passages:\n{format_passages(c.passages)}" for c in candidates),
     ])
@@ -212,5 +214,6 @@ def _contributions(raw: list[Any], candidates: list[CandidateDossier]) -> list[D
         candidate = by_number[number]
         contributions[number] = DossierContribution(
             number=number, title=candidate.dossier.title, published=candidate.is_published,
+            text_stage=candidate.text_stage,
             contribution=item["contribution"])
     return list(contributions.values())
