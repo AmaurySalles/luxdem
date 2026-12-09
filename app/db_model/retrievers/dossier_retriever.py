@@ -5,6 +5,7 @@ from datetime import timezone
 from sqlmodel import Session, select
 
 from app.db_model.tables.dossier import Dossier
+from app.db_model.tables.dossier_law import DossierLaw
 from app.db_model.tables.dossier_summary import DossierSummary
 
 
@@ -35,3 +36,9 @@ def retrieve_dossiers_filed_since(session: Session, since: date,
     """Dossiers of the given chd.lu types filed on or after `since`."""
     query = select(Dossier).where(Dossier.deposit_date >= since, Dossier.type.in_(types))
     return list(session.exec(query).all())
+
+
+def persist_dossier_law(session: Session, law: DossierLaw) -> None:
+    # Replaces an earlier link: one row per dossier.
+    session.merge(law)
+    session.commit()

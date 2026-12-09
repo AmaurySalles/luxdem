@@ -48,12 +48,13 @@ class LawVerdict(CitedVerdict):
 
 
 # Bumped with each change to the per-law prompt, so stored verdicts are regenerated
-LAW_VERDICT_PROMPT_VERSION = 4
+LAW_VERDICT_PROMPT_VERSION = 5  # 5: enacted text of published laws (#112)
 _DOSSIER_SYSTEM_PROMPT = f"""You are an expert in Luxembourg housing policy and
 legislative analysis.
 You will receive:
 1. One law or legislative proposal, with its status: a summary for orientation, then verbatim
-   passages
+   passages of the bill as tabled (document de dépôt); for an enacted law, also verbatim
+   articles of the published law, cited [law/<number>#<article>]
 2. Excerpts from the coalition agreement 2023-2028 (government promises / KPIs)
 3. ONH (Observatoire National de l'Habitat) research reports: verbatim passages with their
    findings and recommendations
@@ -66,7 +67,9 @@ Part 1: assess which coalition commitments this law delivers on, how far, and wh
 commitments still need that this law leaves out.
 
 - List only the commitments this law acts on; if it acts on none of the excerpts, say so.
-- For an enacted law: assess its impact against ONH data
+- For an enacted law: assess its impact against ONH data. The published law is what passed;
+  the dépôt is what was proposed. Base what the law does on the published articles, and
+  where they differ from the dépôt, follow the published law.
 - For a law in progress: treat it as pending intent
 - Call the coalition agreement "l'accord de coalition 2023-2028"; write no English words.
 
@@ -105,16 +108,26 @@ Return ONLY a valid JSON object with these exact fields:
 
 
 def generate_dossier_verdict(client: Client, law: LawUnderReview, coalition: list[Passage],
-                             law_passages: list[Passage], onh: list[Passage]) -> LawVerdict:
-    """Verdict on one law against the coalition excerpts closest to it."""
+                             law_passages: list[Passage], enacted_passages: list[Passage],
+                             onh: list[Passage]) -> LawVerdict:
+    """
+    Verdict on one law against the coalition excerpts closest to it.
+
+    NOTE: `enacted_passages` are articles of the published law (#112), empty while the law is
+    not published; the prompt then shows the dépôt passages only.
+    """
+    enacted = (f"\n\nEnacted text (published law):\n{format_passages(enacted_passages)}"
+               if enacted_passages else "")
     user_msg = "\n\n".join([
         f"## Law\n### #{law.number} — {law.title}\n**Status**: {law.status}\n\n"
-        f"Summary: {law.summary}\n\nPassages:\n{format_passages(law_passages)}",
+        f"Summary: {law.summary}\n\nPassages of the dépôt:\n{format_passages(law_passages)}"
+        f"{enacted}",
         f"## Coalition Agreement 2023–2028 (relevant excerpts)\n{format_passages(coalition)}",
         f"## ONH Research Reports\n{format_passages(onh)}",
     ])
     verdict, parsed = generate_cited_verdict(client, _DOSSIER_SYSTEM_PROMPT, user_msg,
-                                             [*coalition, *law_passages, *onh],
+                                             [*coalition, *law_passages, *enacted_passages,
+                                              *onh],
                                              label=f"#{law.number}")
     assessments = {a.value: a for a in LawAssessment}
     assessment = assessments.get(parsed.get("assessment", ""))
