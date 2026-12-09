@@ -20,6 +20,7 @@ from app.db_model.tables.chd_opendata import Ballot
 from app.db_model.tables.dossier import Dossier
 from app.db_model.tables.dossier_page import DossierActivity
 from app.db_model.tables.dossier_page import DossierCommission
+from app.db_model.tables.dossier_page import DossierDocument
 from app.db_model.tables.dossier_page import DossierRapporteur
 from app.db_model.tables.dossier_page import VoteBulletin
 from app.domain_model.deputy_names import is_same_person
@@ -99,6 +100,9 @@ def _store_page_facts(session: Session, dossier: Dossier, facts: DossierPageFact
         activities=[DossierActivity(dossier_id=dossier.id, day=a.day,
                                     description=a.description, actor=a.actor)
                     for a in facts.activities],
+        documents=[DossierDocument(dossier_id=dossier.id, url=d.url, label=d.label, kind=d.kind,
+                                   doc_number=d.doc_number)
+                   for d in facts.documents],
     )
 
 

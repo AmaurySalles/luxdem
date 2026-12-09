@@ -4,8 +4,8 @@ Evidence retrieval for summaries and verdicts (#101): verbatim passages with sta
 - Search is grouped by document: one long law can't fill every slot (all 10 chunks of
   "mobilisation des terrains à bâtir" came from 8082, #100).
 - Each passage has an id the verdict cites (`dossier/8589#42`, `onh/note-38.pdf#3`,
-  `coalition#120`, `law/8535#12`); `find_citations` checks a verdict's citations against the
-  passages it saw.
+  `coalition#120`, `law/8535#12`, `avis/8535-10#3`); `find_citations` checks a verdict's
+  citations against the passages it saw.
 - A chunk's `anchor` metadata, when set, replaces its chunk index in the id: published laws
   have no pages, so they are cited by article (#112).
 """
@@ -36,7 +36,12 @@ class DocType(Enum):
     DOSSIER = "dossier"
     ONH = "onh"
     COALITION = "coalition"
-    LAW = "law"  # the published law of an enacted dossier (#112)
+    LAW = "law"  # the published law of an enacted dossier (#112), else its texte voté (#83)
+    # CHD documents of the first expansion (#87), keyed by doc number: `avis/8535-10`
+    AVIS = "avis"
+    AMENDMENT = "amendment"
+    GOVERNMENT_POSITION = "government_position"
+    COMMITTEE_REPORT = "committee_report"
 
 
 class Passage(BaseModel):
@@ -51,14 +56,19 @@ class DocEvidence(BaseModel):
 
 
 def doc_key(metadata: dict[str, Any]) -> str:
-    """Chunk's document key: `dossier/<number>`, `law/<number>`, `onh/<file>` or `coalition`."""
+    """
+    Chunk's document key: `dossier/<number>`, `law/<number>`, `onh/<file>`, `coalition`, or
+    `<doc_type>/<doc_ref>` for CHD documents (`avis/8535-10`).
+    """
     doc_type = DocType(metadata["doc_type"])
     if doc_type in (DocType.DOSSIER, DocType.LAW):
         return f"{doc_type.value}/{metadata['number']}"
     if doc_type is DocType.ONH:
         # pre-fix chunks carry absolute file:// urls, post-fix ones `onh/<file>`
         return f"onh/{Path(metadata['source_url']).name}"
-    return doc_type.value
+    if doc_type is DocType.COALITION:
+        return doc_type.value
+    return f"{doc_type.value}/{metadata['doc_ref']}"
 
 
 def to_passage(text: str, metadata: dict[str, Any]) -> Passage:

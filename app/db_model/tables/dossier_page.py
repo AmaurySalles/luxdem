@@ -1,12 +1,14 @@
 """
 Facts scraped from a dossier's chd.lu page that CHD open data lacks (#119): the commissions that
-handled it, its rapporteurs, its vote bulletins and its dated activities.
+handled it, its rapporteurs, its vote bulletins, its dated activities and its documents (#83).
 Replaced on each scrape of the page.
 """
 from datetime import date
 
 from sqlmodel import Field
 from sqlmodel import SQLModel
+
+from app.domain_model import ChdDocumentKind
 
 
 class DossierCommission(SQLModel, table=True):
@@ -53,3 +55,19 @@ class DossierActivity(SQLModel, table=True):
     day: date
     description: str
     actor: str
+
+
+class DossierDocument(SQLModel, table=True):
+    """
+    A document linked from the dossier page, of any kind (#83).
+
+    NOTE: unlike `resource` (first scrape only, 'Documents' block only, #89), this list is
+    replaced on each page scrape and includes the activity timeline.
+    """
+    __tablename__ = "dossier_document"
+
+    dossier_id: int = Field(foreign_key="dossier.id", primary_key=True)
+    url: str = Field(primary_key=True)
+    label: str
+    kind: ChdDocumentKind
+    doc_number: str | None = Field(default=None)

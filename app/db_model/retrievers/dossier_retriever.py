@@ -4,8 +4,11 @@ from datetime import timezone
 
 from sqlmodel import Session, select
 
+from app.domain_model import ChdDocumentKind
+
 from app.db_model.tables.dossier import Dossier
 from app.db_model.tables.dossier_law import DossierLaw
+from app.db_model.tables.dossier_page import DossierDocument
 from app.db_model.tables.dossier_summary import DossierSummary
 
 
@@ -42,3 +45,16 @@ def persist_dossier_law(session: Session, law: DossierLaw) -> None:
     # Replaces an earlier link: one row per dossier.
     session.merge(law)
     session.commit()
+
+
+def retrieve_dossier_law(session: Session, dossier_id: int) -> DossierLaw | None:
+    return session.get(DossierLaw, dossier_id)
+
+
+def retrieve_dossier_documents(session: Session, dossier_id: int,
+                               kinds: list[ChdDocumentKind]) -> list[DossierDocument]:
+    """Documents of these kinds from the dossier's last page scrape."""
+    query = (select(DossierDocument)
+             .where(DossierDocument.dossier_id == dossier_id, DossierDocument.kind.in_(kinds))
+             .order_by(DossierDocument.url))
+    return list(session.exec(query).all())

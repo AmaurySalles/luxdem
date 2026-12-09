@@ -13,6 +13,7 @@ from app.db_model.tables.chd_opendata import OpenDataImport
 from app.db_model.tables.chd_opendata import SeatVote
 from app.db_model.tables.dossier_page import DossierActivity
 from app.db_model.tables.dossier_page import DossierCommission
+from app.db_model.tables.dossier_page import DossierDocument
 from app.db_model.tables.dossier_page import DossierRapporteur
 from app.db_model.tables.dossier_page import VoteBulletin
 
@@ -54,11 +55,13 @@ def replace_dossier_page_facts(session: Session,
                                rapporteurs: list[DossierRapporteur],
                                bulletins: list[VoteBulletin],
                                activities: list[DossierActivity],
+                               documents: list[DossierDocument],
                                ) -> None:
-    """Replace one dossier's scraped commissions, rapporteurs, bulletin links and activities."""
-    for table in (DossierCommission, DossierRapporteur, VoteBulletin, DossierActivity):
+    """Replace one dossier's scraped commissions, rapporteurs, bulletins, activities, documents."""
+    for table in (DossierCommission, DossierRapporteur, VoteBulletin, DossierActivity,
+                  DossierDocument):
         session.exec(delete(table).where(table.dossier_id == dossier_id))
-    session.add_all([*commissions, *rapporteurs, *bulletins, *activities])
+    session.add_all([*commissions, *rapporteurs, *bulletins, *activities, *documents])
     session.commit()
 
 
