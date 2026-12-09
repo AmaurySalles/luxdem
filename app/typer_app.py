@@ -508,6 +508,26 @@ def ingest_published_laws_command(
 
 @safe_clt
 @typer_app.command()
+def build_actors_command() -> None:
+    """
+    Add new actors and rebuild their affiliations, document issuers and dossier roles (#90).
+    Run after import-chd-opendata, import-government-command and scrape-dossier-pages-command.
+    """
+    from app.methodo.actor_registry import build_actors
+    from app.methodo.actor_registry import fetch_current_deputies
+
+    with Session(engine) as session:
+        report = build_actors(session, fetch_current_deputies())
+    created = {kind.value: n for kind, n in report.created.items()}
+    typer.echo(f"Actors created: {created}")
+    typer.echo(f"Affiliations: {report.affiliations}, document issuers: {report.issuers}, "
+               f"dossier roles: {report.roles}")
+    typer.echo(f"Unresolved persons: {report.unresolved_persons}")
+    typer.echo(f"Documents without issuer: {report.documents_without_issuer}")
+
+
+@safe_clt
+@typer_app.command()
 def embed_chd_documents_command(
     numbers: list[str] = typer.Argument(None, help="Dossier numbers (default: all dossiers)"),
 ) -> None:

@@ -19,6 +19,19 @@ class DossierCommission(SQLModel, table=True):
     commission_title: str = Field(primary_key=True)
 
 
+class DossierAuthor(SQLModel, table=True):
+    """
+    An author as named on chd.lu (#90): a minister, deputy, commission or body.
+
+    NOTE: replaces `dossier.authors`, which holds '2 Auteurs' when there are several.
+    """
+    __tablename__ = "dossier_author"
+
+    dossier_id: int = Field(foreign_key="dossier.id", primary_key=True)
+    name: str = Field(primary_key=True)
+    chd_deputy_id: int | None = None  # a deputy author's chd.lu id (#93)
+
+
 class DossierRapporteur(SQLModel, table=True):
     """A rapporteur as named on chd.lu, linked to a deputy when the name matches one."""
     __tablename__ = "dossier_rapporteur"
