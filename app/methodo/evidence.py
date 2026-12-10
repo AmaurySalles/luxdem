@@ -8,13 +8,20 @@ Evidence retrieval for summaries and verdicts (#101): verbatim passages with sta
   citations against the passages it saw.
 - A chunk's `anchor` metadata, when set, replaces its chunk index in the id: published laws
   have no pages, so they are cited by article (#112).
+- `HybridRetriever` adds keyword search (BM25) to the dense one, so exact legal terms
+  ("1731", "garantie locative") are found (#139).
 """
+import json
 import re
+import sqlite3
+from collections.abc import Iterable
+from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from typing import Any
 
 from langchain_chroma import Chroma
+from langchain_core.documents import Document
 from pydantic import BaseModel
 
 FETCH_K = 100  # chunks per doc type before grouping: 50 gave only 5 laws for building land (#100)
@@ -34,6 +41,8 @@ CHANGE_FOCUS_QUERY = ("modifications du projet de loi : dispositions ajoutées, 
 _CITATION = re.compile(r"\[([^\[\]]*#\d+[^\[\]]*)\]")
 _SENTENCE_END = re.compile(r"(?<=[.!?\]])\s+(?=[A-ZÀ-Ý«\"])")
 MAX_IDS_PER_SENTENCE = 3  # more is "citation dumping": unreviewable (#103 round 1)
+RRF_K = 60  # reciprocal rank fusion constant (Cormack et al. 2009)
+_WORD = re.compile(r"\w+")
 
 
 class DocType(Enum):
@@ -134,3 +143,93 @@ def find_overcited_sentences(text: str, max_ids: int = MAX_IDS_PER_SENTENCE) -> 
     """Sentences of `text` citing more than `max_ids` passage ids."""
     return [sentence for sentence in _SENTENCE_END.split(text)
             if len(find_citations(sentence)) > max_ids]
+
+
+@dataclass(frozen=True)
+class Chunk:
+    id: str  # Chroma id
+    text: str
+    metadata: dict[str, Any]
+
+    def to_document(self) -> Document:
+        return Document(page_content=self.text, metadata=self.metadata)
+
+
+class KeywordIndex:
+    """
+    BM25 keyword search over chunk texts, in an in-memory SQLite FTS5 table.
+
+    Purpose: the lexical half of `HybridRetriever` (#139). Dense search misses exact legal
+    terms: "état des lieux" as a question ranked 8535 at 70 (#136).
+
+    NOTE: accents are folded ("etat" finds "état"); words are not stemmed.
+    """
+
+    def __init__(self, chunks: Iterable[Chunk]) -> None:
+        self._db = sqlite3.connect(":memory:", check_same_thread=False)
+        self._db.execute("CREATE VIRTUAL TABLE chunks USING fts5(id UNINDEXED, text, "
+                         "metadata UNINDEXED, tokenize='unicode61 remove_diacritics 2')")
+        self._db.executemany("INSERT INTO chunks VALUES (?, ?, ?)",
+                             ((c.id, c.text, json.dumps(c.metadata)) for c in chunks))
+
+    @classmethod
+    def from_vectorstore(cls, vectorstore: Chroma) -> "KeywordIndex":
+        """Index every chunk of the collection (~110k chunks: about a minute)."""
+        got = vectorstore.get(include=["documents", "metadatas"])
+        return cls(Chunk(i, t, m) for i, t, m in
+                   zip(got["ids"], got["documents"], got["metadatas"]))
+
+    def search(self, query: str, k: int) -> list[Chunk]:
+        """The `k` chunks with the best BM25 score for any word of `query`."""
+        words = {w.lower() for w in _WORD.findall(query)}
+        if not words:
+            return []
+        # each word quoted: FTS5 operators (NOT, OR, *, :) in a question are plain words
+        match = " OR ".join(f'"{w}"' for w in sorted(words))
+        rows = self._db.execute("SELECT id, text, metadata FROM chunks WHERE chunks MATCH ? "
+                                "ORDER BY bm25(chunks) LIMIT ?", (match, k))
+        return [Chunk(i, t, json.loads(m)) for i, t, m in rows]
+
+
+def fuse_rankings(rankings: Iterable[list[str]], rrf_k: int = RRF_K) -> list[str]:
+    """Ids ordered by reciprocal rank fusion of `rankings`; ties keep first-seen order."""
+    scores: dict[str, float] = {}
+    for ranking in rankings:
+        for rank, cid in enumerate(ranking, 1):
+            scores[cid] = scores.get(cid, 0.0) + 1 / (rrf_k + rank)
+    return sorted(scores, key=scores.__getitem__, reverse=True)
+
+
+class HybridRetriever:
+    """
+    Dense + keyword search over the whole collection, fused by reciprocal rank.
+
+    Purpose: retrieval for citizen questions (#137) and the beta search (#108); scored by
+    `score-questions-command` (#136). Same `similarity_search` as Chroma's, minus filters.
+    """
+
+    def __init__(self, vectorstore: Chroma, keyword_index: KeywordIndex) -> None:
+        self.vectorstore = vectorstore
+        self.keyword_index = keyword_index
+
+    def similarity_search(self, query: str, k: int) -> list[Document]:
+        """
+        The `k` best chunks of the fused dense and keyword rankings.
+
+        NOTE: both rankings are at least `FETCH_K` deep, so the order doesn't depend on `k`:
+        the harness scores at depth 100 and an answer reads the top 10 of the same ranking.
+        """
+        depth = max(k, FETCH_K)
+        dense = self._dense_search(query, depth)
+        keyword = self.keyword_index.search(query, depth)
+        by_id = {c.id: c for c in dense + keyword}
+        fused = fuse_rankings([[c.id for c in dense], [c.id for c in keyword]])
+        return [by_id[cid].to_document() for cid in fused[:k]]
+
+    def _dense_search(self, query: str, k: int) -> list[Chunk]:
+        # the raw collection, since langchain-chroma 0.1 drops ids from its Documents
+        got = self.vectorstore._collection.query(
+            query_embeddings=[self.vectorstore.embeddings.embed_query(query)], n_results=k,
+            include=["documents", "metadatas"])
+        return [Chunk(i, t, m) for i, t, m in
+                zip(got["ids"][0], got["documents"][0], got["metadatas"][0])]
