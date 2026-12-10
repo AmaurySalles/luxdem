@@ -265,6 +265,29 @@ def pilot_b_score_command(
 
 @safe_clt
 @typer_app.command()
+def score_questions_command(
+    k: int = typer.Option(10, help="Rank cutoff for hit@k"),
+    depth: int = typer.Option(100, help="Chunks searched per question part"),
+    host: str = typer.Option(MAC_OLLAMA, help="Ollama that embeds the queries"),
+    out: Path = typer.Option(DATA_DIR / "question_eval_report.json", help="Report to write"),
+) -> None:
+    """
+    Citizen-question regression (#136): rank each expected source of `eval/questions/*.yaml`
+    in a dense search of the live collection, and print hit@k. Sources not yet ingested are
+    listed as pending.
+    """
+    from app.methodo.chroma import get_create_chroma_vectorstore
+    from app.methodo.question_eval import load_questions
+    from app.methodo.question_eval import score_questions
+    vectorstore = get_create_chroma_vectorstore(OLLAMA_EMBEDDING_MODEL, host=host)
+    summary = json.dumps(score_questions(vectorstore, load_questions(), depth).summary(k),
+                         indent=1, ensure_ascii=False)
+    out.write_text(summary)
+    typer.echo(summary)
+
+
+@safe_clt
+@typer_app.command()
 def cleanup_stale_chunks_command(
     commit: bool = typer.Option(False, "--commit", help="Embed from cache (default: dry-run)"),
     onh_dir: Path = typer.Option(None, help="Fallback dir for ONH PDFs missing in data/downloads"),

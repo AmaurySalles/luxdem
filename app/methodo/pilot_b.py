@@ -14,6 +14,7 @@ score it against the pilot pass bar (#72).
 import json
 import re
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -157,9 +158,10 @@ def embed_pilot(vectorstore: Chroma, batch: Path = PILOT_BATCH) -> int:
     return len(chunks)
 
 
-def _is_gold_hit(metadata: dict[str, Any], text: str, query: GoldQuery) -> bool:
+def is_gold_hit(metadata: dict[str, Any], text: str, gold: Iterable[GoldPassage]) -> bool:
+    """Whether a chunk is from a gold source and holds its quote (also used by #136)."""
     key = doc_key(metadata)
-    return any(g.source == key and normalize(g.quote) in normalize(text) for g in query.gold)
+    return any(g.source == key and normalize(g.quote) in normalize(text) for g in gold)
 
 
 def score(vectorstore: Chroma, queries: list[GoldQuery]) -> RetrievalReport:
@@ -168,7 +170,7 @@ def score(vectorstore: Chroma, queries: list[GoldQuery]) -> RetrievalReport:
         hit_by_type = {}
         for t in q.doc_types:
             docs = vectorstore.similarity_search(q.query, k=K, filter={"doc_type": t.value})
-            hit_by_type[t] = any(_is_gold_hit(d.metadata, d.page_content, q) for d in docs)
+            hit_by_type[t] = any(is_gold_hit(d.metadata, d.page_content, q.gold) for d in docs)
         results[q.qid] = QueryResult(q.qid, q.lang, hit_by_type)
     return RetrievalReport(results)
 
