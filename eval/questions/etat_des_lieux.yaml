@@ -1,0 +1,48 @@
+# Citizen-question regression case (#136, map #109). Ground truth from Darius (2026-12-10).
+# Sources due later carry the ticket that ingests them; that ticket sets the final doc key
+# (tentative below) and copies the verbatim quote from the parsed text (Legilux pages are
+# JS-rendered, so quotes were not taken from memory).
+# Unverified candidates for part 2, not scored: QP 18/1058 "Garantie locative",
+# QP 18/1157 "Application de la réforme en matière de bail à loyer", QP 18/3396.
+id: etat_des_lieux
+lang: fr
+question: >-
+  Que se passe-t-il si aucun état des lieux d'entrée n'a été fait lors d'un bail
+  d'habitation ? La Chambre a-t-elle déjà discuté de renverser la présomption de bon état en
+  faveur du locataire ?
+parts:
+  - id: sans_etat_des_lieux
+    query: >-
+      Que se passe-t-il si aucun état des lieux d'entrée n'a été fait lors d'un bail
+      d'habitation ?
+    expected:
+      # Art. 5 (2bis) of the 2006 law as amended in 2024, reproduced in the 8535 dépôt
+      - source: dossier/8535
+        quote: >-
+          Lorsque à la fin du bail, l'état des lieux de sortie est conforme à l'état des lieux
+          d'entrée, sauf usure et vétusté normale, et que le bailleur n'a pas de revendication
+      - source: consolidated_law/loi-2006-09-21-bail  # art. 5
+        quote: null
+        due: "#140"
+      - source: consolidated_law/code-civil  # art. 1731
+        quote: null
+        due: "#140"
+      - source: law/7642  # loi du 23 juillet 2024, art. 5 (2bis)
+        quote: null
+        due: "#141"
+  - id: renverser_presomption
+    query: >-
+      La Chambre a-t-elle déjà discuté de renverser la présomption de bon état en faveur du
+      locataire ?
+    # No initiative reverses the presumption: the answer must say the corpus has none
+    abstain: true
+    expected:
+      - source: dossier/7642
+        quote: null
+        due: "#141"
+      - source: committee_minutes/commission-logement-2025-10-23
+        quote: null
+        due: "#142"
+      - source: question/18-4585  # Streff / Di Bartolomeo, Aug 2026
+        quote: null
+        due: "#144"
