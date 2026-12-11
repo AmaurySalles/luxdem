@@ -1,7 +1,6 @@
 # Citizen-question regression case (#136, map #109). Ground truth from Darius (2026-12-10).
 # Sources due later carry the ticket that ingests them; that ticket sets the final doc key
-# (tentative below) and copies the verbatim quote from the parsed text (Legilux pages are
-# JS-rendered, so quotes were not taken from memory).
+# (tentative below) and copies or checks the verbatim quote against the parsed text.
 # Unverified candidates for part 2, not scored: QP 18/1058 "Garantie locative",
 # QP 18/1157 "Application de la réforme en matière de bail à loyer", QP 18/3396.
 id: etat_des_lieux
@@ -21,11 +20,17 @@ parts:
         quote: >-
           Lorsque à la fin du bail, l'état des lieux de sortie est conforme à l'état des lieux
           d'entrée, sauf usure et vétusté normale, et que le bailleur n'a pas de revendication
-      - source: consolidated_law/loi-2006-09-21-bail  # art. 5
-        quote: null
+      # Quotes copied from the Legilux consolidation XML (docs/research/legilux-consolidated-laws.md
+      # on branch research/legilux-consolidated-laws). Legilux uses ’, CHD PDFs ' (8535 above).
+      - source: consolidated_law/loi-2006-09-21-bail  # art. 5 (2), consolidation 2026-10-02
+        quote: >-
+          un constat écrit et contradictoire des lieux doit être signé au plus tard le jour de
+          l’entrée en jouissance des lieux par le locataire
         due: "#140"
-      - source: consolidated_law/code-civil  # art. 1731
-        quote: null
+      - source: consolidated_law/code-civil  # art. 1731, consolidation 2026-12-01
+        quote: >-
+          S'il n'a pas été fait d'état des lieux, le preneur est présumé les avoir reçus en bon
+          état de réparations locatives
         due: "#140"
       - source: law/7642  # loi du 23 juillet 2024, art. 5 (2bis)
         quote: null
