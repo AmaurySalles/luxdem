@@ -46,6 +46,8 @@ except Exception:
 
 BASE_URL = "https://www.chd.lu"
 SEARCH_PATH = "/fr/searchfolders"
+# chd.lu is a public service: one page per second (known dossiers are skipped without a request)
+_DELAY_S = 1.0
 
 
 def scrape_chd_lu_for_dossiers(session: Session, start: int = 8_000, max_consecutive_misses: int = 20) -> list[dict[str, Exception]]:
@@ -59,7 +61,6 @@ def scrape_chd_lu_for_dossiers(session: Session, start: int = 8_000, max_consecu
     dossier_number = start
 
     while True:
-        time.sleep(0.1)
         url = urljoin(BASE_URL, f"/fr/dossier/{dossier_number}")
         try:
             if session.exec(select(Dossier).where(Dossier.number == str(dossier_number))).first():
@@ -68,6 +69,7 @@ def scrape_chd_lu_for_dossiers(session: Session, start: int = 8_000, max_consecu
                 dossier_number += 1
                 continue
             log.info(f'Retrieving dossier #{dossier_number}')
+            time.sleep(_DELAY_S)
             if (dossier := scrape_dossier(url)) is not None:
                 upsert_dossier(session, dossier)
                 summary.append({dossier_number: {"status": 'success', "url": url, "error": None}})

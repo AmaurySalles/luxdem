@@ -21,6 +21,7 @@ from sqlmodel import Session
 
 from app.db_model.retrievers.dossier_retriever import retrieve_dossier_documents
 from app.db_model.retrievers.dossier_retriever import retrieve_dossier_law
+from app.db_model.retrievers.manual_upload_retriever import retrieve_manual_uploads
 from app.db_model.tables.dossier import Dossier
 from app.db_model.tables.dossier_page import DossierDocument
 from app.domain_model import ChdDocumentKind
@@ -28,6 +29,7 @@ from app.domain_model import upload_date
 from app.methodo.chroma import embed_and_store_in_chroma
 from app.methodo.chroma import get_create_chroma_vectorstore
 from app.methodo.evidence import DocType
+from app.methodo.onh_paths import DOWNLOADS_DIR
 from app.methodo.parse_cache import load_cached_chunks
 from app.methodo.parse_cache import PARSE_CACHE_DIR
 from app.methodo.parse_cache import ParseJob
@@ -62,11 +64,15 @@ def chd_document_pipeline(session: Session, dossiers: list[Dossier]) -> ChdDocum
 
     Purpose: `embed-chd-documents-command`, after `scrape-dossier-pages-command` and
     `ingest-published-laws-command`.
+
+    NOTE: a document uploaded by hand (#104) is parsed from that file; its chunks keep the
+    chd.lu URL as `source_url`.
     """
     vectorstore = get_create_chroma_vectorstore()
+    manual = retrieve_manual_uploads(session)
     report = ChdDocumentReport()
     for dossier in dossiers:
-        documents = _documents_to_embed(session, dossier)
+        documents = documents_to_embed(session, dossier)
         report.removed_chunks += _remove_stale_chunks(vectorstore, dossier.number,
                                                       {d.url for d in documents})
         for document, doc_ref in _with_doc_refs(dossier.number, documents):
@@ -74,7 +80,9 @@ def chd_document_pipeline(session: Session, dossiers: list[Dossier]) -> ChdDocum
                 continue
             label = f"#{dossier.number} {document.label[:80]}"
             try:
-                chunks = _parse(document, chunk_metadata(dossier, document, doc_ref))
+                source = (str(DOWNLOADS_DIR / manual[document.url].file)
+                          if document.url in manual else document.url)
+                chunks = _parse(document, chunk_metadata(dossier, document, doc_ref), source)
             # Docling raises many unrelated types; one bad PDF must not stop the batch, and
             # every failure is logged and reported (same boundary as the stale-chunk migration)
             except Exception as error:
@@ -90,7 +98,7 @@ def chd_document_pipeline(session: Session, dossiers: list[Dossier]) -> ChdDocum
     return report
 
 
-def _documents_to_embed(session: Session, dossier: Dossier) -> list[DossierDocument]:
+def documents_to_embed(session: Session, dossier: Dossier) -> list[DossierDocument]:
     """In-scope documents; the texte voté only while the law is unpublished."""
     is_published = retrieve_dossier_law(session, dossier.id) is not None
     kinds = [kind for kind in DOC_TYPE_OF_KIND
@@ -136,9 +144,10 @@ def chunk_metadata(dossier: Dossier, document: DossierDocument, doc_ref: str) ->
     }
 
 
-def _parse(document: DossierDocument, metadata: dict[str, Any]) -> list[dict[str, Any]]:
-    """Docling chunks, from the parse cache when it holds a valid entry (#46)."""
-    job = ParseJob(source_url=document.url, label=document.label, source=document.url,
+def _parse(document: DossierDocument, metadata: dict[str, Any],
+           source: str) -> list[dict[str, Any]]:
+    """Docling chunks of `source` (URL or local file), from the parse cache when valid (#46)."""
+    job = ParseJob(source_url=document.url, label=document.label, source=source,
                    metadata=metadata)
     fingerprint = job.fingerprint()
     chunks = load_cached_chunks(PARSE_CACHE_DIR, document.url, fingerprint)

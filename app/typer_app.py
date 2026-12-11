@@ -703,5 +703,64 @@ def resolve_proxies_command() -> None:
         _report_proxies(session)
 
 
+@safe_clt
+@typer_app.command()
+def monthly_scrape_command() -> None:
+    """
+    Stage 1 of the monthly flow (#104): new dossiers, every dossier page re-read, new ONH
+    reports, then download and check every document the run will parse. Stop 1: fix what
+    the report lists, by hand if need be, before monthly-run.
+    """
+    from app.methodo.monthly_scrape import format_report
+    from app.methodo.monthly_scrape import monthly_scrape
+
+    _create_missing_tables()
+    with Session(engine) as session:
+        typer.echo(format_report(monthly_scrape(session)))
+
+
+@safe_clt
+@typer_app.command()
+def monthly_scrape_report_command() -> None:
+    """Re-check the documents the run will parse, without scraping (after manual uploads)."""
+    from app.methodo.monthly_scrape import check_pending_documents
+    from app.methodo.monthly_scrape import format_check
+
+    _create_missing_tables()
+    with Session(engine) as session:
+        typer.echo(format_check(check_pending_documents(session)))
+
+
+@safe_clt
+@typer_app.command()
+def register_manual_upload_command(
+    file: Path = typer.Argument(..., help="PDF placed in data/downloads/manual/"),
+    url: str = typer.Argument(..., help="The document's chd.lu URL, as in the report"),
+    reason: str = typer.Option(..., help="Why by hand, e.g. '404 on chd.lu'"),
+    uploaded_by: str = typer.Option(..., help="Who supplied the file"),
+) -> None:
+    """
+    Use a PDF supplied by hand for a document chd.lu failed to serve (#104). Recorded in
+    `manual_upload` (who, why, URL, sha256) and shown publicly as provided manually.
+    """
+    from app.db_model.inserters.manual_upload_inserters import insert_manual_upload
+    from app.db_model.tables.dossier_page import DossierDocument
+    from app.db_model.tables.resource import Resource
+    from app.methodo.monthly_scrape import MANUAL_DIR
+    from app.methodo.monthly_scrape import check_pdf
+    from app.methodo.monthly_scrape import manual_upload_record
+
+    _create_missing_tables()
+    with Session(engine) as session:
+        known = {*session.exec(select(DossierDocument.url)).all(),
+                 *session.exec(select(Resource.url)).all()}
+        upload = insert_manual_upload(session, manual_upload_record(
+            file, url, reason=reason, uploaded_by=uploaded_by, known_urls=known,
+            manual_dir=MANUAL_DIR))
+    suspicions = check_pdf(file)
+    typer.echo(f"Registered {upload.file} (sha256 {upload.sha256[:12]}) for {url}; "
+               f"check: {[s.value for s in suspicions] or 'ok'}")
+
+
 if __name__ == '__main__':
     typer_app()

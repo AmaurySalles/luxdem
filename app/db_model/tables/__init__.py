@@ -25,6 +25,7 @@ from app.db_model.tables.verdict_per_promise.statement_verdict import StatementV
 from app.db_model.tables.verdict_per_promise.statement_verdict import StatementVerdictDossier
 from app.db_model.tables.government import GovernmentMandate
 from app.db_model.tables.government import PartyStatement
+from app.db_model.tables.manual_upload import ManualUpload
 from app.db_model.tables.onh_publication import OnhPublication
 from app.db_model.tables.onh_summary import OnhSummary
 from app.db_model.tables.resource import Resource
@@ -52,6 +53,7 @@ __all__ = [
     'DossierSummary',
     'DossierVerdict',
     'GovernmentMandate',
+    'ManualUpload',
     'OnhPublication',
     'OnhSummary',
     'OpenDataImport',
