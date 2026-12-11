@@ -357,3 +357,9 @@ Three parsers exist; they serve different purposes:
 2. `secrets/{environment}.yaml` — gitignored, overrides anything from config.
 
 **Implication**: if a key appears in both files, the secrets file wins. `ollama.base_url` must be set correctly in `secrets/local.yaml` (not just `config/local.yaml`) for local native runs, otherwise the committed config's correct value gets silently overridden by the stale Docker hostname in secrets.
+
+---
+
+## 2026-12 — Hybrid search: SQLite FTS5 BM25 + dense, reciprocal rank fusion (#139)
+
+Keyword half is stdlib FTS5 (accents folded, no stemming), not `rank_bm25`: no new dependency, 0.15 s/query over 108k chunks, can persist to a file for the beta server. Both rankings ≥ 100 deep so fused order doesn't depend on `k`. "état des lieux" question: 8535 dense rank 70 → 9.

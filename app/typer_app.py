@@ -3,6 +3,7 @@ Module with typer commands
 """
 import json
 from collections.abc import Callable
+from enum import Enum
 from concurrent.futures import as_completed
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -263,24 +264,34 @@ def pilot_b_score_command(
     typer.echo("PILOT B PASSED" if not problems else f"PILOT B FAILED: {problems}")
 
 
+class SearchMode(str, Enum):
+    DENSE = "dense"
+    HYBRID = "hybrid"  # dense + keyword (#139)
+
+
 @safe_clt
 @typer_app.command()
 def score_questions_command(
     k: int = typer.Option(10, help="Rank cutoff for hit@k"),
     depth: int = typer.Option(100, help="Chunks searched per question part"),
+    search: SearchMode = typer.Option(SearchMode.HYBRID, help="Retrieval to score"),
     host: str = typer.Option(MAC_OLLAMA, help="Ollama that embeds the queries"),
     out: Path = typer.Option(DATA_DIR / "question_eval_report.json", help="Report to write"),
 ) -> None:
     """
     Citizen-question regression (#136): rank each expected source of `eval/questions/*.yaml`
-    in a dense search of the live collection, and print hit@k. Sources not yet ingested are
+    in a search of the live collection, and print hit@k. Sources not yet ingested are
     listed as pending.
     """
     from app.methodo.chroma import get_create_chroma_vectorstore
+    from app.methodo.evidence import HybridRetriever
+    from app.methodo.evidence import KeywordIndex
     from app.methodo.question_eval import load_questions
     from app.methodo.question_eval import score_questions
     vectorstore = get_create_chroma_vectorstore(OLLAMA_EMBEDDING_MODEL, host=host)
-    summary = json.dumps(score_questions(vectorstore, load_questions(), depth).summary(k),
+    retriever = (HybridRetriever(vectorstore, KeywordIndex.from_vectorstore(vectorstore))
+                 if search is SearchMode.HYBRID else vectorstore)
+    summary = json.dumps(score_questions(retriever, load_questions(), depth).summary(k),
                          indent=1, ensure_ascii=False)
     out.write_text(summary)
     typer.echo(summary)
