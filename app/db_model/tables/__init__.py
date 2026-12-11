@@ -27,6 +27,7 @@ from app.db_model.tables.government import GovernmentMandate
 from app.db_model.tables.government import PartyStatement
 from app.db_model.tables.onh_publication import OnhPublication
 from app.db_model.tables.onh_summary import OnhSummary
+from app.db_model.tables.question_answer import QuestionAnswer
 from app.db_model.tables.resource import Resource
 from app.db_model.tables.topic_analysis_run import TopicAnalysisRun
 
@@ -56,6 +57,7 @@ __all__ = [
     'OnhSummary',
     'OpenDataImport',
     'PartyStatement',
+    'QuestionAnswer',
     'Resource',
     'SeatVote',
     'StatementVerdict',
