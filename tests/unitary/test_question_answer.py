@@ -5,6 +5,7 @@ from unittest.mock import MagicMock
 
 from langchain_core.documents import Document
 
+from app.methodo.corpus_scope import corpus_scope
 from app.methodo.question_answer import answer_question
 from app.methodo.question_answer import NO_EVIDENCE
 
@@ -29,6 +30,9 @@ CHUNKS = [
     _chunk("8535", 4, "L'état des lieux est établi contradictoirement."),
     _chunk("8082", 1, "Les terrains à bâtir sont mobilisés."),
 ]
+
+
+SCOPE = corpus_scope([{"doc_type": "dossier", "number": "8535", "deposit_date": "2025-04-01"}])
 
 
 class FakeRetriever:
@@ -57,9 +61,10 @@ class AnswerQuestionTest(unittest.TestCase):
                        "[dossier/8535#3]."},
             {"answer": NO_EVIDENCE},
         ]}
-        answer = answer_question(_client(PLAN, reply), FakeRetriever(CHUNKS), QUESTION)
+        answer = answer_question(_client(PLAN, reply), FakeRetriever(CHUNKS), QUESTION, SCOPE)
         self.assertEqual(["Le preneur est présumé avoir reçu les lieux en bon état "
-                          "[dossier/8535#3].", NO_EVIDENCE], [p.answer for p in answer.parts])
+                          "[dossier/8535#3].", f"{NO_EVIDENCE} {SCOPE.describe()}"],
+                         [p.answer for p in answer.parts])
         self.assertEqual([False, True], [p.abstains for p in answer.parts])
         self.assertIn("dossier/8535#3", {p.id for p in answer.passages})
 
@@ -70,14 +75,15 @@ class AnswerQuestionTest(unittest.TestCase):
                        "La loi de 1987 le disait déjà [law/1987#5]."},
             {"answer": "La Chambre en a discuté en 2025."},
         ]}
-        answer = answer_question(_client(PLAN, reply), FakeRetriever(CHUNKS), QUESTION)
+        answer = answer_question(_client(PLAN, reply), FakeRetriever(CHUNKS), QUESTION, SCOPE)
         part1, part2 = answer.parts
         self.assertEqual("Le preneur est présumé avoir reçu les lieux en bon état "
                          "[dossier/8535#3].", part1.answer)
         self.assertEqual(["Le Code civil le prévoit aussi.",
                           "La loi de 1987 le disait déjà [law/1987#5]."], part1.dropped_sentences)
         # nothing left: the part abstains
-        self.assertEqual((NO_EVIDENCE, True), (part2.answer, part2.abstains))
+        self.assertEqual((f"{NO_EVIDENCE} {SCOPE.describe()}", True),
+                         (part2.answer, part2.abstains))
 
     def test_partial_answer_keeps_its_abstention_sentence(self) -> None:
         reply = {"parts": [
@@ -85,24 +91,29 @@ class AnswerQuestionTest(unittest.TestCase):
                        "Aucune trace dans le corpus sur les frais d'expert."},
             {"answer": NO_EVIDENCE},
         ]}
-        part1 = answer_question(_client(PLAN, reply), FakeRetriever(CHUNKS), QUESTION).parts[0]
+        answer = answer_question(_client(PLAN, reply), FakeRetriever(CHUNKS), QUESTION, SCOPE)
+        part1 = answer.parts[0]
         self.assertIn("Aucune trace dans le corpus sur les frais d'expert.", part1.answer)
+        self.assertNotIn("Corpus consulté", part1.answer)
         self.assertFalse(part1.abstains)
 
     def test_searches_keywords_grouped_by_document(self) -> None:
         retriever = FakeRetriever(CHUNKS)
         client = _client(PLAN, {"parts": []})
-        answer = answer_question(client, retriever, QUESTION)
+        answer = answer_question(client, retriever, QUESTION, SCOPE)
         self.assertEqual([sq["keywords"] for sq in PLAN["sub_questions"]], retriever.queries)
         prompt = client.chat.call_args.kwargs["messages"][1]["content"]
         # one heading per document, its passages under it
         self.assertEqual(2, prompt.count("### dossier/8535"))
         self.assertIn("[dossier/8535#3] À défaut", prompt)
         self.assertTrue(all(p.abstains for p in answer.parts))
+        # the model is told what the corpus holds and lacks (#138)
+        self.assertIn(SCOPE.describe(), prompt)
+        self.assertEqual(SCOPE.describe(), answer.corpus_scope)
 
     def test_unusable_plan_searches_the_question_as_asked(self) -> None:
         retriever = FakeRetriever(CHUNKS)
-        answer_question(_client({"oops": 1}, {"parts": []}), retriever, QUESTION)
+        answer_question(_client({"oops": 1}, {"parts": []}), retriever, QUESTION, SCOPE)
         self.assertEqual([QUESTION], retriever.queries)
 
 

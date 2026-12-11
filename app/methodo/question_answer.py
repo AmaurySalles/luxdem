@@ -8,7 +8,7 @@ Cited answers to citizen questions (#137, map #109): French only, every claim ci
    per document, so one long law can't take every slot.
 3. The model answers each sub-question from those passages only. A sentence with no citation,
    or citing a passage it wasn't given, is dropped; a sub-question left with nothing gets
-   `NO_EVIDENCE`.
+   `NO_EVIDENCE` followed by the corpus scope (#138): what was searched, what is missing.
 
 Answers are precomputed in the monthly GPU batch and reviewed like verdicts: each stores the
 model digest, prompt version and passages it saw.
@@ -22,6 +22,7 @@ from pydantic import BaseModel
 from app.methodo.cited_verdict import format_passages
 from app.methodo.cited_verdict import parse_verdict_json
 from app.methodo.cited_verdict import SOURCE_RULES
+from app.methodo.corpus_scope import CorpusScope
 from app.methodo.evidence import DocEvidence
 from app.methodo.evidence import FETCH_K
 from app.methodo.evidence import find_citations
@@ -40,7 +41,7 @@ DOCS_PER_SUB_QUESTION = 6
 PASSAGES_PER_DOC = 3  # 6 docs x 3 passages x up to 4 sub-questions fits the 32k context
 MAX_SUB_QUESTIONS = 4
 # Bumped with each change to the prompts, so stored answers are regenerated
-ANSWER_PROMPT_VERSION = 1
+ANSWER_PROMPT_VERSION = 2  # 2: corpus scope in the prompt and in abstentions (#138)
 ANSWER_VERSION = f"{CHAT_MODEL_ID}/answer-prompt-{ANSWER_PROMPT_VERSION}"
 
 
@@ -52,7 +53,7 @@ class SubQuestion(BaseModel):
 class AnswerPart(BaseModel):
     sub_question: SubQuestion
     answer: str
-    abstains: bool  # no sentence of `answer` cites a passage
+    abstains: bool  # no sentence of `answer` cites a passage; it then ends with the scope
     dropped_sentences: list[str] = []  # uncited, or citing a passage the model wasn't given
 
 
@@ -61,6 +62,7 @@ class CitedAnswer(BaseModel):
     question: str
     parts: list[AnswerPart]
     passages: list[Passage]
+    corpus_scope: str = ""  # what was searched and what is missing, as shown (#138)
     overcited_sentences: list[str] = []
 
     def cited_ids(self) -> list[str]:
@@ -83,7 +85,8 @@ Answer in JSON: {{"sub_questions": [{{"question": "...", "keywords": "..."}}]}}"
 _ANSWER_PROMPT = f"""You answer a citizen's question about Luxembourg law, one sub-question
 at a time, from verbatim passages of the legislative corpus only.
 
-You will receive each sub-question with the passages found for it, grouped by document.
+You will receive what the corpus holds and lacks, then each sub-question with the passages
+found for it, grouped by document.
 
 {SOURCE_RULES}
 
@@ -95,11 +98,14 @@ Answer rules:
 - A passage on a nearby subject is no answer. If no passage answers a sub-question, its answer
   is exactly "{NO_EVIDENCE}". If passages answer only part of it, answer that part and end
   with one sentence starting "Aucune trace dans le corpus" saying what is not covered.
+- When the corpus lacks the kind of source that would answer (e.g. questions parlementaires,
+  débats), say so in that sentence, naming the missing source as the scope lists it.
 
 Answer in JSON, one entry per sub-question, in order: {{"parts": [{{"answer": "..."}}]}}"""
 
 
-def answer_question(client: Client, retriever: Retriever, question: str) -> CitedAnswer:
+def answer_question(client: Client, retriever: Retriever, question: str,
+                    scope: CorpusScope) -> CitedAnswer:
     """
     Answer a French citizen question from cited corpus passages only.
 
@@ -109,6 +115,7 @@ def answer_question(client: Client, retriever: Retriever, question: str) -> Cite
         client: Ollama client of the pinned chat model.
         retriever: hybrid search over the whole collection (`HybridRetriever`).
         question: the citizen's question, in French.
+        scope: the collection's scope (`load_corpus_scope`), stated with every abstention.
 
     Returns:
         The answer per sub-question, with every passage shown to the model.
@@ -119,14 +126,17 @@ def answer_question(client: Client, retriever: Retriever, question: str) -> Cite
                 for sq in sub_questions]
     passages = list({p.id: p for docs in evidence for doc in docs
                      for p in doc.passages}.values())
-    user_msg = "\n\n".join(_format_sub_question(i, sq, docs) for i, (sq, docs)
-                           in enumerate(zip(sub_questions, evidence), 1))
+    scope_text = scope.describe()
+    user_msg = "\n\n".join([f"## Périmètre du corpus\n{scope_text}",
+                            *(_format_sub_question(i, sq, docs) for i, (sq, docs)
+                              in enumerate(zip(sub_questions, evidence), 1))])
     raw = chat_completion(client, _ANSWER_PROMPT, user_msg, json_mode=True)
     replies = parse_verdict_json(raw).get("parts", [])
     known = {p.id for p in passages}
-    parts = [_checked_part(sq, _reply_text(replies, i), known)
+    parts = [_checked_part(sq, _reply_text(replies, i), known, scope_text)
              for i, sq in enumerate(sub_questions)]
     answer = CitedAnswer(question=question, parts=parts, passages=passages,
+                         corpus_scope=scope_text,
                          overcited_sentences=[s for part in parts
                                               for s in find_overcited_sentences(part.answer)])
     dropped = sum(len(p.dropped_sentences) for p in parts)
@@ -172,9 +182,11 @@ def _is_abstention(sentence: str) -> bool:
     return sentence.strip().startswith(NO_EVIDENCE.rstrip("."))
 
 
-def _checked_part(sub_question: SubQuestion, text: str, known: set[str]) -> AnswerPart:
+def _checked_part(sub_question: SubQuestion, text: str, known: set[str],
+                  scope_text: str) -> AnswerPart:
     """
-    The part with only its cited sentences (citing passages in `known`) and its abstentions.
+    The part with only its cited sentences (citing passages in `known`) and its abstentions;
+    an abstaining part ends with `scope_text`.
 
     NOTE: a sentence citing one known and one unknown id is dropped whole: half its support
     cannot be checked.
@@ -185,5 +197,6 @@ def _checked_part(sub_question: SubQuestion, text: str, known: set[str]) -> Answ
         is_supported = bool(cited) and set(cited) <= known
         (kept if is_supported or _is_abstention(sentence) else dropped).append(sentence.strip())
     abstains = not any(find_citations(s) for s in kept)
-    return AnswerPart(sub_question=sub_question, answer=" ".join(kept) or NO_EVIDENCE,
-                      abstains=abstains, dropped_sentences=dropped)
+    answer = " ".join([*(kept or [NO_EVIDENCE]), scope_text] if abstains else kept)
+    return AnswerPart(sub_question=sub_question, answer=answer, abstains=abstains,
+                      dropped_sentences=dropped)
