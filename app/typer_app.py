@@ -299,6 +299,72 @@ def score_questions_command(
 
 @safe_clt
 @typer_app.command()
+def answer_question_command(
+    questions: list[str] = typer.Argument(
+        None, help="French questions (default: those of eval/questions/*.yaml)"),
+    host: str = typer.Option(MAC_OLLAMA, help="Ollama that embeds the queries"),
+) -> None:
+    """
+    Cited answers to citizen questions (#137): every claim cites a corpus passage. Needs the
+    chat model on the rented GPU. An answer stored by the same model and prompt is kept.
+    """
+    from app.db_model.retrievers.question_answer_retriever import persist_question_answer
+    from app.db_model.retrievers.question_answer_retriever import retrieve_question_answer
+    from app.methodo.chroma import get_create_chroma_vectorstore
+    from app.methodo.evidence import HybridRetriever
+    from app.methodo.evidence import KeywordIndex
+    from app.methodo.local_llm import get_local_llm_client
+    from app.methodo.question_answer import answer_question
+    from app.methodo.question_answer import ANSWER_VERSION
+    from app.methodo.question_eval import load_questions
+
+    _create_missing_tables()
+    client = get_local_llm_client()
+    questions = questions or [q.text for q in load_questions()]
+    vectorstore = get_create_chroma_vectorstore(OLLAMA_EMBEDDING_MODEL, host=host)
+    retriever = HybridRetriever(vectorstore, KeywordIndex.from_vectorstore(vectorstore))
+    with Session(engine) as session:
+        for question in questions:
+            stored = retrieve_question_answer(session, question)
+            if stored and stored.model_used == ANSWER_VERSION:
+                log.info(f"Keeping the stored answer to '{question[:60]}'")
+                continue
+            answer = answer_question(client, retriever, question)
+            persist_question_answer(session, question, answer.model_dump_json(), ANSWER_VERSION)
+            typer.echo(answer.model_dump_json(indent=1, include={"question", "parts"}))
+
+
+@safe_clt
+@typer_app.command()
+def score_answers_command(
+    out: Path = typer.Option(DATA_DIR / "answer_eval_report.json", help="Report to write"),
+) -> None:
+    """
+    Score the stored answers to the questions of eval/questions/*.yaml (#137): expected
+    sources cited, parts abstaining. No model call: run answer-question-command first.
+    """
+    from app.db_model.retrievers.question_answer_retriever import retrieve_question_answer
+    from app.methodo.question_answer import CitedAnswer
+    from app.methodo.question_eval import load_questions
+    from app.methodo.question_eval import score_answer
+
+    report = {}
+    with Session(engine) as session:
+        for question in load_questions():
+            stored = retrieve_question_answer(session, question.text)
+            if stored is None:
+                log.warning(f"No stored answer to {question.qid}")
+                continue
+            answer = CitedAnswer.model_validate_json(stored.result_json)
+            report[question.qid] = {"model_used": stored.model_used,
+                                    **score_answer(answer, question).summary()}
+    summary = json.dumps(report, indent=1, ensure_ascii=False)
+    out.write_text(summary)
+    typer.echo(summary)
+
+
+@safe_clt
+@typer_app.command()
 def cleanup_stale_chunks_command(
     commit: bool = typer.Option(False, "--commit", help="Embed from cache (default: dry-run)"),
     onh_dir: Path = typer.Option(None, help="Fallback dir for ONH PDFs missing in data/downloads"),

@@ -4,6 +4,12 @@ Living record of architectural and operational choices for this project. Each en
 
 ---
 
+## 2026-12 — Citizen answers: keyword sub-questions, hybrid search, uncited sentences dropped
+
+**Decision** ([#137](https://github.com/AmaurySalles/luxdem/issues/137)): the model splits a question into sub-questions with French legal keywords; each is searched hybrid over the whole corpus (not per `DocType`: the harness scores that ranking), grouped 6 docs × 3 passages. Sentences without a known citation are dropped, not flagged; a part left empty gets « Aucune trace dans le corpus. ». `question_answer` stores model, digest, prompt version and passages.
+
+---
+
 ## 2026-12 — Two verdict pipelines: per law and per promise
 
 **Decision**: verdicts on the coalition agreement are produced by two pipelines that start from opposite ends. Each has its own sub-package in every layer (`methodo/`, `domain_model/`, `db_model/tables/`, `db_model/retrievers/`); what they share (the citation rules, the model call and its citation checks) is in `methodo/cited_verdict.py`.
