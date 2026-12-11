@@ -4,6 +4,12 @@ Living record of architectural and operational choices for this project. Each en
 
 ---
 
+## 2026-12 — Corpus scope with every no-evidence answer
+
+**Decision** ([#138](https://github.com/AmaurySalles/luxdem/issues/138)): `corpus_scope` counts docs per doc type (dossier number and date ranges) from Chroma metadata, not the DB, so it follows each ingest; sources not ingested are a fixed list each ingest ticket trims. Given to the answer prompt and appended to every abstaining part.
+
+---
+
 ## 2026-12 — Citizen answers: keyword sub-questions, hybrid search, uncited sentences dropped
 
 **Decision** ([#137](https://github.com/AmaurySalles/luxdem/issues/137)): the model splits a question into sub-questions with French legal keywords; each is searched hybrid over the whole corpus (not per `DocType`: the harness scores that ranking), grouped 6 docs × 3 passages. Sentences without a known citation are dropped, not flagged; a part left empty gets « Aucune trace dans le corpus. ». `question_answer` stores model, digest, prompt version and passages.

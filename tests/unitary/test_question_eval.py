@@ -92,7 +92,6 @@ class QuestionEvalTest(unittest.TestCase):
         self.assertEqual(part["pending"], [{"source": "law/2006-09-21", "due": "#140"}])
         self.assertTrue(summary["parts"]["bail/reforme"]["abstain"])
 
-
     def test_scores_answer_citations_and_abstentions(self) -> None:
         sq = SubQuestion(question="?", keywords="k")
         answer = CitedAnswer(question="?", passages=[Passage(id="dossier/8535#3", text="t")],
@@ -100,11 +99,12 @@ class QuestionEvalTest(unittest.TestCase):
                                                answer="Présumé en bon état [dossier/8535#3].",
                                                dropped_sentences=["Sans source."]),
                                     AnswerPart(sub_question=sq, abstains=True,
-                                               answer=NO_EVIDENCE)])
+                                               answer=f"{NO_EVIDENCE} Corpus consulté : x.")])
         score = score_answer(answer, self.question)
         self.assertEqual(["dossier/8535"], score.cited_sources)
         self.assertEqual(["dossier/7642"], score.uncited_sources)
         self.assertEqual((1, 1), (score.abstaining_parts, score.expected_abstentions))
+        self.assertEqual(1, score.abstentions_stating_scope)
         self.assertEqual(1, score.dropped_sentences)
 
 

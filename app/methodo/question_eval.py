@@ -18,6 +18,7 @@ import yaml
 from langchain_core.documents import Document
 
 from app.methodo.evidence import Retriever
+from app.methodo.corpus_scope import SCOPE_PREFIX
 from app.methodo.question_answer import CitedAnswer
 from app.methodo.pilot_b import EVAL_DIR
 from app.methodo.pilot_b import GoldPassage
@@ -139,6 +140,7 @@ class AnswerScore:
     cited_sources: list[str]  # expected in-corpus sources the answer cites
     uncited_sources: list[str]  # expected in-corpus sources it doesn't
     abstaining_parts: int
+    abstentions_stating_scope: int  # abstaining parts that say what was searched (#138)
     expected_abstentions: int  # parts marked `abstain: true`
     dropped_sentences: int  # uncited claims removed before display
 
@@ -159,5 +161,7 @@ def score_answer(answer: CitedAnswer, question: Question) -> AnswerScore:
         cited_sources=[s for s in expected if s in cited_docs],
         uncited_sources=[s for s in expected if s not in cited_docs],
         abstaining_parts=sum(p.abstains for p in answer.parts),
+        abstentions_stating_scope=sum(p.abstains and SCOPE_PREFIX in p.answer
+                                      for p in answer.parts),
         expected_abstentions=sum(p.abstain for p in question.parts),
         dropped_sentences=sum(len(p.dropped_sentences) for p in answer.parts))

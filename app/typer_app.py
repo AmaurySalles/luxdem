@@ -311,6 +311,7 @@ def answer_question_command(
     from app.db_model.retrievers.question_answer_retriever import persist_question_answer
     from app.db_model.retrievers.question_answer_retriever import retrieve_question_answer
     from app.methodo.chroma import get_create_chroma_vectorstore
+    from app.methodo.corpus_scope import load_corpus_scope
     from app.methodo.evidence import HybridRetriever
     from app.methodo.evidence import KeywordIndex
     from app.methodo.local_llm import get_local_llm_client
@@ -323,13 +324,15 @@ def answer_question_command(
     questions = questions or [q.text for q in load_questions()]
     vectorstore = get_create_chroma_vectorstore(OLLAMA_EMBEDDING_MODEL, host=host)
     retriever = HybridRetriever(vectorstore, KeywordIndex.from_vectorstore(vectorstore))
+    scope = load_corpus_scope(vectorstore)
+    typer.echo(scope.describe())
     with Session(engine) as session:
         for question in questions:
             stored = retrieve_question_answer(session, question)
             if stored and stored.model_used == ANSWER_VERSION:
                 log.info(f"Keeping the stored answer to '{question[:60]}'")
                 continue
-            answer = answer_question(client, retriever, question)
+            answer = answer_question(client, retriever, question, scope)
             persist_question_answer(session, question, answer.model_dump_json(), ANSWER_VERSION)
             typer.echo(answer.model_dump_json(indent=1, include={"question", "parts"}))
 
