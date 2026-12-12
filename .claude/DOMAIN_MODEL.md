@@ -22,6 +22,10 @@ _Avoid_: Final text
 The text as published by Legilux; the authority on what was enacted.
 _Avoid_: Enacted bill
 
+**Consolidated law**:
+The current text of a base law (Code civil, loi du 21 septembre 2006, …) with every amendment applied, as Legilux consolidates it; what a citizen answer cites for "what the law says now".
+_Avoid_: Law (that is one amending act as published)
+
 **Text stage**:
 How far a Dossier's text got: published, voted or amended.
 _Avoid_: Status (that is the CHD dossier status)

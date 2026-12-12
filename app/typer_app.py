@@ -611,6 +611,26 @@ def ingest_published_laws_command(
 
 @safe_clt
 @typer_app.command()
+def ingest_consolidated_laws_command(
+    keys: list[str] = typer.Argument(None, help="Base law keys, e.g. code-civil (default: all)"),
+    host: str = typer.Option(MAC_OLLAMA, help="Ollama that embeds the articles"),
+) -> None:
+    """
+    Embed the current Legilux version of the housing base laws per article, replacing the
+    previous version (#140). Re-run monthly.
+    """
+    from app.methodo.chroma import get_create_chroma_vectorstore
+    from app.methodo.law_pipeline import consolidated_law_pipeline
+    from app.methodo.legilux import HOUSING_BASE_LAWS
+
+    bases = tuple(b for b in HOUSING_BASE_LAWS if not keys or b.key in keys)
+    vectorstore = get_create_chroma_vectorstore(OLLAMA_EMBEDDING_MODEL, host=host)
+    failed = consolidated_law_pipeline(vectorstore, bases)
+    typer.echo(f"Base laws checked: {len(bases)}, failed: {failed}")
+
+
+@safe_clt
+@typer_app.command()
 def build_actors_command() -> None:
     """
     Add new actors and rebuild their affiliations, document issuers and dossier roles (#90).

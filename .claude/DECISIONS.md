@@ -4,6 +4,12 @@ Living record of architectural and operational choices for this project. Each en
 
 ---
 
+## 2026-12 — Consolidated base laws for citizen questions
+
+**Decision** ([#140](https://github.com/AmaurySalles/luxdem/issues/140)): reverses "skip consolidations" for citizen questions: an amending law can't say what the law says now. `ingest-consolidated-laws-command` embeds the applicable Legilux consolidation (else the `/jo` original) of 14 housing base laws (Code civil: titre VIII only) as `consolidated_law/<key>#<article>`; a new version replaces the old chunks. `akoma_ntoso.py` drops `<del>`, repealed articles and `scl:` metadata, and keeps `2ter`/`175-1` anchors.
+
+---
+
 ## 2026-12 — Corpus scope with every no-evidence answer
 
 **Decision** ([#138](https://github.com/AmaurySalles/luxdem/issues/138)): `corpus_scope` counts docs per doc type (dossier number and date ranges) from Chroma metadata, not the DB, so it follows each ingest; sources not ingested are a fixed list each ingest ticket trims. Given to the answer prompt and appended to every abstaining part.

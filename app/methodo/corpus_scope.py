@@ -19,6 +19,8 @@ from app.methodo.evidence import DocType
 _LABELS = {
     DocType.DOSSIER: ("dossier de la Chambre", "dossiers de la Chambre"),
     DocType.LAW: ("loi publiée ou texte voté", "lois publiées ou textes votés"),
+    DocType.CONSOLIDATED_LAW: ("texte en vigueur (version consolidée de Legilux)",
+                               "textes en vigueur (versions consolidées de Legilux)"),
     DocType.AMENDMENT: ("amendement", "amendements"),
     DocType.AVIS: ("avis", "avis"),
     DocType.COMMITTEE_REPORT: ("rapport de commission", "rapports de commission"),

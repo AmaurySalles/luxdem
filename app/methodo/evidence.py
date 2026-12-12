@@ -62,6 +62,8 @@ class DocType(Enum):
     AMENDMENT = "amendment"
     GOVERNMENT_POSITION = "government_position"
     COMMITTEE_REPORT = "committee_report"
+    # Current version of a base law (#140), keyed by a slug: `consolidated_law/code-civil`
+    CONSOLIDATED_LAW = "consolidated_law"
 
 
 class Passage(BaseModel):
@@ -77,8 +79,8 @@ class DocEvidence(BaseModel):
 
 def doc_key(metadata: dict[str, Any]) -> str:
     """
-    Chunk's document key: `dossier/<number>`, `law/<number>`, `onh/<file>`, `coalition`, or
-    `<doc_type>/<doc_ref>` for CHD documents (`avis/8535-10`).
+    Chunk's document key: `dossier/<number>`, `law/<number>`, `onh/<file>`, `coalition`,
+    `consolidated_law/<law_key>`, or `<doc_type>/<doc_ref>` for CHD documents (`avis/8535-10`).
     """
     doc_type = DocType(metadata["doc_type"])
     if doc_type in (DocType.DOSSIER, DocType.LAW):
@@ -88,6 +90,8 @@ def doc_key(metadata: dict[str, Any]) -> str:
         return f"onh/{Path(metadata['source_url']).name}"
     if doc_type is DocType.COALITION:
         return doc_type.value
+    if doc_type is DocType.CONSOLIDATED_LAW:
+        return f"{doc_type.value}/{metadata['law_key']}"
     return f"{doc_type.value}/{metadata['doc_ref']}"
 
 
