@@ -1,0 +1,89 @@
+# Beta server stack (#107): site + Postgres (published copy) + Ollama on CPU (query embedding).
+# Traefik (TLS, WAF, security headers incl. X-Robots-Tag) comes from luxdem-infra's
+# docker-compose.traefik.yml. Run from /srv/luxdem with: docker compose --env-file .env -f
+# app/deploy/beta/docker-compose.beta.yml up -d
+name: luxdem-beta
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: beta_db
+    restart: always
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - ${LUXDEM_ROOT:-/srv/luxdem}/db_data:/var/lib/postgresql/data
+    networks: [beta]
+
+  # Pinned: the collection was embedded by Ollama 0.40.13 with arctic's llamacpp build
+  # (digest 30685f…). install_arctic.sh puts that build in ollama_data; NOPRUNE keeps it.
+  ollama:
+    image: ollama/ollama:0.40.13
+    container_name: beta_ollama
+    restart: always
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_NOPRUNE: "1"
+      OLLAMA_KEEP_ALIVE: "-1"  # keep the embedder loaded: first query otherwise waits ~10 s
+      OLLAMA_NUM_PARALLEL: "2"
+    volumes:
+      - ${LUXDEM_ROOT:-/srv/luxdem}/ollama_data:/root/.ollama
+    ports:
+      # host loopback only, for embed-parity-command over an SSH tunnel; not public
+      - 127.0.0.1:11434:11434
+    networks: [beta]
+
+  site:
+    image: luxdem-beta:${LUXDEM_VERSION:-latest}
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    container_name: beta_site
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    environment:
+      environment: prod
+      TZ: Europe/Luxembourg
+    volumes:
+      # the active bundle (activate.sh flips the symlink, then recreates this container)
+      - ${LUXDEM_ROOT:-/srv/luxdem}/current:/app/data:ro
+      - ../../config:/app/config:ro
+      - ${LUXDEM_ROOT:-/srv/luxdem}/secrets:/app/secrets:ro
+    command: >
+      gunicorn app.dash_app:server
+      --bind 0.0.0.0:80
+      --workers 2
+      --timeout 120
+      --access-logfile -
+      --error-logfile -
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik-network
+      - traefik.http.services.beta.loadbalancer.server.port=80
+      - traefik.http.routers.beta-http.entrypoints=http
+      - traefik.http.routers.beta-http.rule=Host(`${BETA_HOST}`)
+      - traefik.http.routers.beta-http.middlewares=https-redirect
+      - traefik.http.routers.beta-https.entrypoints=https
+      - traefik.http.routers.beta-https.rule=Host(`${BETA_HOST}`)
+      - traefik.http.routers.beta-https.tls=true
+      - traefik.http.routers.beta-https.tls.certresolver=le
+      # fail2ban, WAF and security headers (X-Robots-Tag: none) from luxdem-infra
+      - traefik.http.routers.beta-https.middlewares=secured
+    networks: [beta, traefik-network]
+
+networks:
+  beta:
+    name: luxdem-beta
+  traefik-network:
+    external: true

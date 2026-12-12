@@ -1,0 +1,20 @@
+# Local dry run of the beta stack (#107), layered over docker-compose.beta.yml:
+#   COMPOSE_FILE=deploy/beta/docker-compose.beta.yml:deploy/beta/docker-compose.dryrun.yml
+# Uses the laptop's luxdem:latest image with this checkout's code, no Traefik, site on :8060.
+services:
+  site:
+    image: luxdem:latest
+    build: !reset null
+    volumes:
+      - ${DRYRUN_APP:?checkout's app/ dir}:/app/app:ro
+    ports:
+      - 8060:80
+    labels: !reset []
+    networks: !reset [beta]
+  ollama:
+    ports: !reset
+      - 127.0.0.1:11436:11434  # 11434 is the Mac's Ollama.app
+
+networks:
+  traefik-network: !reset
+    name: luxdem-beta-dryrun-unused

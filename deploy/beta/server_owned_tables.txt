@@ -1,0 +1,5 @@
+# Tables only the beta server writes: publish never dumps them, so pg_restore never drops them.
+app_user
+app_right
+app_activity
+token_banlist
