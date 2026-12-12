@@ -375,3 +375,9 @@ Keyword half is stdlib FTS5 (accents folded, no stemming), not `rank_bm25`: no n
 ## 2026-12 — Beta site: reviewed verdicts only, server-side invite login (#108)
 
 A per-law verdict is published only with an approved `verdict_review` matching its `generated_at`; an edit must keep the passages and cite only them. Login is a Flask session gate under Dash (not ecodev's localStorage token), noindex everywhere; beta mode registers only the beta pages. Feedback lives on the server only (`SERVER_OWNED_TABLES`).
+
+---
+
+## 2026-12 — Verdict pages show official facts only; bulletins matched by file name (#150)
+
+Authors, rapporteurs (actor registry), document issuers and every seat's vote, each linked to chd.lu, the PDF or the open-data set; no model-extracted positions. A bulletin's file name gives only kind and upload date: linked when its kind is unique in the dossier, or unique for that day; else unlinked, never guessed (493/583 linked, none twice).
