@@ -18,6 +18,8 @@ from sqlmodel import Session
 
 import app.db_model as db_model
 from app.constants import ASSETS_DIR
+from app.constants import BETA_ENABLED
+from app.constants import BETA_SECURE_COOKIE
 from app.constants import DATA_DIR
 from app.domain_model.dmc_theme import DMC_THEME
 from app.pages.common.stores import STORES
@@ -27,9 +29,13 @@ from app.pages.page_main.page_main import PAGE_MAIN
 from app.pages.page_not_found.page_not_found_404 import PAGE_404
 from app.pages.page_depute.page_depute import PAGE_DEPUTE
 from app.pages.page_dossier.page_dossier import PAGE_DOSSIER
+from app.pages.page_recherche.page_recherche import PAGE_RECHERCHE
+from app.pages.page_verdict.page_verdict import PAGE_VERDICT
+from app.pages.page_verdicts.page_verdicts import PAGE_VERDICTS
 from app.pages.page_ministre.page_ministre import PAGE_MINISTRE
 from app.pages.page_topic_analysis.page_topic_analysis import PAGE_TOPIC_ANALYSIS
 from app.pages.registry import add_modules_to_registry
+from app.pages.common.beta_gate import install_beta_gate
 from app.pages.registry import add_pages_to_registry
 
 logging.getLogger('asyncio').setLevel(logging.WARNING)
@@ -60,28 +66,76 @@ def init_dash_app() -> Dash:
 
     dash._dash_renderer._set_react_version('18.2.0')
 
+    server = Flask(__name__)
+    if BETA_ENABLED:
+        _install_beta_gate(server)
+
     dash_app = Dash(
         __name__,
-        server=Flask(__name__),
+        server=server,
         use_pages=True,
         assets_folder=ASSETS_DIR,
         suppress_callback_exceptions=True,
         on_error=global_error_handler,
+        meta_tags=[{'name': 'robots', 'content': 'noindex, nofollow'}] if BETA_ENABLED else [],
     )
 
     dash_app.layout = dash_base_layout(stores=STORES, theme=DMC_THEME)
 
     _register_dash_pages()
+    if BETA_ENABLED:
+        _warm_up_search()
 
     return dash_app
+
+
+def _install_beta_gate(server: Flask) -> None:
+    """
+    Invite login and noindex on the beta server (#108), checked against the app_user table.
+
+    Purpose: config `beta.enabled`; see app/pages/common/beta_gate.py.
+    """
+    from app.methodo.beta_access import authenticate_tester
+
+    def authenticate(email: str, password: str) -> bool:
+        with Session(engine) as session:
+            return authenticate_tester(session, email, password)
+
+    install_beta_gate(server, SETTINGS.authentication.secret_key, authenticate,
+                      secure_cookie=BETA_SECURE_COOKIE, home_path=PAGE_VERDICTS.url)
+
+
+def _warm_up_search() -> None:
+    """
+    Open the published bundle and embed one query at startup (#108).
+
+    Purpose: the first visitor search otherwise waits for Chroma and the CPU embedder to load
+    (85 s in the Docker dry run), and a wrong embedder digest fails the boot, not a visitor.
+    """
+    from app.constants import BETA_BUNDLE_DIR
+    from app.constants import COALITION_URL
+    from app.methodo.beta_search import site_retriever
+    from app.methodo.passage_sources import source_documents
+    from app.methodo.verdict_review import published_law_verdicts
+    retriever = site_retriever(BETA_BUNDLE_DIR)
+    retriever.similarity_search('logement abordable', k=1)
+    with Session(engine) as session:
+        for published in published_law_verdicts(session):
+            # caches the source lookups (~25 s per verdict on a cold bundle)
+            source_documents(session, retriever.vectorstore,
+                             [p.id for p in published.verdict.cited_passages()], COALITION_URL)
 
 
 def _register_dash_pages() -> None:
     """
     Function instantiating / registering all pages in our app with Dash.
     To be called only once post app initialisation (in dash_app.py).
+
+    NOTE: the beta server (config `beta.enabled`) registers only the beta pages (#108): the
+    demo pages show verdicts nobody reviewed.
     """
-    pages = [
+    beta_pages = [PAGE_VERDICTS, PAGE_VERDICT, PAGE_RECHERCHE, PAGE_404, PAGE_403]
+    pages = beta_pages if BETA_ENABLED else [
         PAGE_MAIN,
         PAGE_404,
         PAGE_403,
@@ -89,6 +143,9 @@ def _register_dash_pages() -> None:
         PAGE_MINISTRE,
         PAGE_DOSSIER,
         PAGE_DEPUTE,
+        PAGE_VERDICTS,
+        PAGE_VERDICT,
+        PAGE_RECHERCHE,
     ] + [page for module in MODULES for page in module.pages]
 
     # Add pages and modules to registry

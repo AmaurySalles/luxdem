@@ -8,6 +8,9 @@ from app.domain_model.plotly_theme import PLOTLY_TOOLS
 from app.domain_model.actor import ActorKind
 from app.domain_model.actor import DossierRoleKind
 from app.domain_model.ballot import BallotKind
+from app.domain_model.beta import BetaTopic
+from app.domain_model.beta import FeedbackKind
+from app.domain_model.beta import ReviewDecision
 from app.domain_model.ballot import PoliticalGroupType
 from app.domain_model.ballot import VoteChoice
 from app.domain_model.ballot import VoteStage
@@ -33,6 +36,7 @@ __all__ = [
     'PLOTLY_TOOLS',
     "ActorKind",
     "BallotKind",
+    "BetaTopic",
     "BillHolder",
     "ChangeKind",
     "ChangeStage",
@@ -41,10 +45,12 @@ __all__ = [
     "DossierRoleKind",
     "DossierStatus",
     "DossierType",
+    "FeedbackKind",
     "Instrument",
     "LawAssessment",
     "OnhStance",
     "PoliticalGroupType",
+    "ReviewDecision",
     "StatementAssessment",
     "TextStage",
     "TopicAnalysisRunStatus",

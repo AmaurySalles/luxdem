@@ -369,3 +369,9 @@ Keyword half is stdlib FTS5 (accents folded, no stemming), not `rank_bm25`: no n
 ## 2026-12 — Beta search bundle: Chroma copy + prebuilt keyword index, opened read-only (#107)
 
 `publish` ships a bundle (`app/methodo/beta_bundle.py`): Chroma copy, FTS5 index file built once from that copy, pg dump, manifest with sha256s, chunk count and embedder digest. The server verifies it, then opens it read-only and refuses an Ollama at another digest (Linux pulls the ggml build). Dry run: CPU Ollama 0.40.13 + pinned llamacpp build, 8535 rank 9 as on the laptop; cosine vs Mac ≥ 0.9998.
+
+---
+
+## 2026-12 — Beta site: reviewed verdicts only, server-side invite login (#108)
+
+A per-law verdict is published only with an approved `verdict_review` matching its `generated_at`; an edit must keep the passages and cite only them. Login is a Flask session gate under Dash (not ecodev's localStorage token), noindex everywhere; beta mode registers only the beta pages. Feedback lives on the server only (`SERVER_OWNED_TABLES`).

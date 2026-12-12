@@ -139,6 +139,25 @@ def find_citations(text: str) -> list[str]:
             for part in re.split(r"[;,]", group) if "#" in part]
 
 
+def split_citations(text: str) -> list[str | list[str]]:
+    """
+    `text` cut into plain strings and citation groups (the ids of one `[id; id]`), in order.
+
+    Purpose: the beta site renders each group as links to its verbatim passages (#108).
+    """
+    parts: list[str | list[str]] = []
+    position = 0
+    for match in _CITATION.finditer(text):
+        ids = [part.strip() for part in re.split(r"[;,]", match.group(1)) if "#" in part]
+        if text[position:match.start()]:
+            parts.append(text[position:match.start()])
+        parts.append(ids)
+        position = match.end()
+    if text[position:]:
+        parts.append(text[position:])
+    return parts
+
+
 def find_overcited_sentences(text: str, max_ids: int = MAX_IDS_PER_SENTENCE) -> list[str]:
     """Sentences of `text` citing more than `max_ids` passage ids."""
     return [sentence for sentence in _SENTENCE_END.split(text)
