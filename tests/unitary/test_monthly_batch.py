@@ -1,0 +1,87 @@
+"""Monthly run on the rented pod (#105): steps in order, pod deleted, failures recorded."""
+import contextlib
+import unittest
+from collections.abc import Callable
+from collections.abc import Iterator
+from decimal import Decimal
+
+from app.batch.monthly import Step
+from app.batch.monthly import run_on_pod
+from app.batch.pod import CommandFailedError
+from app.batch.pod import PodInfo
+from app.batch.pod import PodLease
+from tests.unitary.test_pod_lease import SPEC
+from tests.unitary.test_pod_lease import FakeClock
+from tests.unitary.test_pod_lease import FakeControl
+
+
+class RunOnPodTest(unittest.TestCase):
+
+    def setUp(self) -> None:
+        self.clock = FakeClock()
+        self.control = FakeControl()
+        self.lease = PodLease(self.control, SPEC, clock=self.clock, poll_s=None)
+        self.log: list[str] = []
+
+    def _stream(self, argv: list[str], progress: Callable[[], None]) -> None:
+        self.log.append(argv[0])
+        progress()
+        self.clock.now += 600
+        if argv[0] == "parse" and self.parse_fails:
+            raise CommandFailedError(argv, 1, "out of memory")
+
+    @contextlib.contextmanager
+    def _tunnel(self, pod: PodInfo) -> Iterator[None]:
+        self.log.append(f"tunnel to {pod.ssh_host}")
+        yield
+        self.log.append("tunnel closed")
+
+    def _run(self):
+        return run_on_pod(
+            self.lease,
+            pod_steps=lambda pod: [Step("push", ["push", pod.ssh_host]), Step("parse", ["parse"])],
+            chat_steps=lambda pod: [Step("summarize", ["summarize"])],
+            stream=self._stream, tunnel=self._tunnel)
+
+    def test_steps_run_in_order_with_the_tunnel_around_chat_steps(self) -> None:
+        self.parse_fails = False
+        outcome = self._run()
+        self.assertEqual(self.log, ["push", "parse", "tunnel to 1.2.3.4", "summarize",
+                                    "tunnel closed"])
+        self.assertEqual(self.control.deleted, ["p1"])
+        self.assertEqual((outcome.errors, outcome.pod_seconds, outcome.pod_cost),
+                         ([], 1800, Decimal("0.35")))
+
+    def test_failed_step_stops_the_run_and_is_recorded(self) -> None:
+        self.parse_fails = True
+        outcome = self._run()
+        self.assertEqual(self.log, ["push", "parse"])
+        self.assertEqual(self.control.deleted, ["p1"])
+        self.assertEqual(len(outcome.errors), 1)
+        self.assertTrue(outcome.errors[0].startswith("parse: "))
+
+    def test_stalled_pod_is_recorded_as_an_error(self) -> None:
+        def stall(argv: list[str], progress: Callable[[], None]) -> None:
+            self.clock.now += 1201
+            self.lease.watch_once()
+            progress()
+
+        outcome = run_on_pod(self.lease, pod_steps=lambda pod: [Step("parse", ["parse"])],
+                             chat_steps=lambda pod: [], stream=stall, tunnel=self._tunnel)
+        self.assertEqual(self.control.deleted, ["p1"])
+        self.assertEqual(outcome.errors, ["pod: no progress for 20 min: pod p1 deleted"])
+
+
+class ServerOwnedTablesTest(unittest.TestCase):
+
+    def test_publish_dump_leaves_out_the_tables_the_bundle_leaves_out(self) -> None:
+        try:
+            from app.methodo.beta_bundle import SERVER_OWNED_TABLES
+        except ImportError:  # the host Python has no app dependencies; the container checks
+            self.skipTest("app dependencies not installed")
+        from app.batch import monthly
+        self.assertEqual(monthly.SERVER_OWNED_TABLES, SERVER_OWNED_TABLES)
+
+
+if __name__ == "__main__":
+    unittest.main()

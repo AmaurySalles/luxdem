@@ -6,6 +6,7 @@ from collections.abc import Callable
 from enum import Enum
 from concurrent.futures import as_completed
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from pathlib import Path
 from time import time
 from typing import TYPE_CHECKING
@@ -1017,6 +1018,115 @@ def run_report_command(
             raise typer.BadParameter(f"no batch run {run_id}")
         path = write_run_report(load_run(session, run))
     typer.echo(f"Report: {path}")
+
+
+@safe_clt
+@typer_app.command()
+def export_monthly_manifest_command(
+    out_dir: Path = typer.Argument(..., help="e.g. data/monthly/2027-01"),
+    missing_files: str = typer.Option("refuse", help="refuse, or skip documents with no "
+                                                     "local copy (a gap Darius accepts)"),
+    dossier: list[str] = typer.Option(None, help="Only these dossiers (repeatable)"),
+) -> None:
+    """
+    Monthly run (#105), step 1: the parse manifest of every pending document (local copies),
+    the file list for rsync, and the dossiers to embed and analyse. Run by `app.batch.monthly`.
+    """
+    from app.methodo.monthly_manifest import MissingFiles
+    from app.methodo.monthly_manifest import build_monthly_manifest
+    from app.methodo.monthly_manifest import write_monthly_manifest
+
+    _create_missing_tables()
+    with Session(engine) as session:
+        manifest = build_monthly_manifest(session, missing_files=MissingFiles(missing_files),
+                                          dossier_numbers=dossier or None)
+    write_monthly_manifest(manifest, out_dir)
+    for label, path in manifest.skipped:
+        typer.echo(f"SKIPPED (no local copy): {label}: {path}")
+    typer.echo(f"MANIFEST: {len(manifest.rows)} documents, "
+               f"{len(manifest.dossier_numbers)} dossiers -> {out_dir}")
+
+
+@safe_clt
+@typer_app.command()
+def record_monthly_run_command(
+    manifest_dir: Path = typer.Argument(..., help="The run's data/monthly/<yyyy-mm>"),
+    started_at: datetime = typer.Option(..., help="When the run stage started (UTC)"),
+    pod_seconds: int = typer.Option(...),
+    pod_cost: str = typer.Option(..., help="USD, e.g. 0.69"),
+    analysed: list[str] = typer.Option(None, help="Dossier numbers analysed"),
+    error: list[str] = typer.Option(None, help="One per failed step"),
+) -> None:
+    """
+    Monthly run (#105), last step: record the run stage (models, digests, prompts, parse env,
+    pod time and cost) and link the summaries and verdicts written since `started_at` (#106).
+    """
+    from collections import Counter
+    from datetime import timezone
+    from decimal import Decimal
+
+    import chromadb
+
+    from app.constants import CHROMA_COLLECTION
+    from app.constants import CHROMA_DIR
+    from app.domain_model.batch_run import RunDetails
+    from app.methodo.local_llm import CHAT_MODEL_DIGEST
+    from app.methodo.local_llm import LOCAL_LLM_MODEL
+    from app.methodo.monthly_manifest import MANIFEST_FILE
+    from app.methodo.parse_cache import PARSE_CACHE_DIR
+    from app.methodo.parse_cache import cache_path
+    from app.methodo.parse_cache import load_cache_env
+    from app.methodo.parse_manifest import read_manifest
+    from app.methodo.run_audit import latest_run
+    from app.methodo.run_audit import record_outputs_since
+    from app.methodo.run_audit import record_stage
+    from app.methodo.verdict_per_law.analyzer import LAW_VERDICT_PROMPT_VERSION
+    from app.methodo.verdict_per_promise.analyzer import STATEMENT_VERDICT_PROMPT_VERSION
+    from app.methodo.verdict_per_promise.extractor import STATEMENT_PROMPT_VERSION
+
+    started_at = started_at.replace(tzinfo=timezone.utc)
+    rows = read_manifest(manifest_dir / MANIFEST_FILE)
+    envs = Counter(load_cache_env(PARSE_CACHE_DIR, row.source_url) for row in rows
+                   if cache_path(PARSE_CACHE_DIR, row.source_url).exists())
+    collection = chromadb.PersistentClient(path=str(CHROMA_DIR)).get_collection(
+        CHROMA_COLLECTION)  # read only: the embedder's digest
+    _create_missing_tables()
+    with Session(engine) as session:
+        run = latest_run(session)
+        outputs = record_outputs_since(session, run, started_at)
+        record_stage(session, run, started_at, RunDetails(
+            parse_env=", ".join(f"{env} ({n})" for env, n in envs.items()) or "nothing parsed",
+            embed_model=OLLAMA_EMBEDDING_MODEL,
+            embed_digest=str((collection.metadata or {}).get("model_digest")),
+            chat_model=LOCAL_LLM_MODEL, chat_digest=CHAT_MODEL_DIGEST,
+            prompt_versions={"law verdict": str(LAW_VERDICT_PROMPT_VERSION),
+                             "statement": str(STATEMENT_PROMPT_VERSION),
+                             "statement verdict": str(STATEMENT_VERDICT_PROMPT_VERSION)},
+            docs_summarized=(outputs["dossier_summary"] + outputs["onh_summary"]),
+            dossiers_analysed=analysed or [], errors=error or [], pod_seconds=pod_seconds,
+            pod_cost=Decimal(pod_cost)))
+    typer.echo(f"RUN RECORDED: outputs {outputs}")
+
+
+@safe_clt
+@typer_app.command()
+def record_publish_command(
+    published: list[str] = typer.Option(..., help="What went to the server, one per item"),
+    backup: str = typer.Option(..., help="Where the backup is"),
+    started_at: datetime = typer.Option(..., help="When publishing started (UTC)"),
+) -> None:
+    """Monthly run (#105): record the publish stage in the latest run's audit trail (#106)."""
+    from datetime import timezone
+
+    from app.domain_model.batch_run import PublishDetails
+    from app.methodo.run_audit import latest_run
+    from app.methodo.run_audit import record_stage
+
+    _create_missing_tables()
+    with Session(engine) as session:
+        record_stage(session, latest_run(session), started_at.replace(tzinfo=timezone.utc),
+                     PublishDetails(published=published, backup_location=backup))
+    typer.echo("PUBLISH RECORDED")
 
 
 @safe_clt

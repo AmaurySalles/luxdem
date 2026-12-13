@@ -4,6 +4,12 @@ Living record of architectural and operational choices for this project. Each en
 
 ---
 
+## 2026-12 — Monthly run and publish on the host, pod leased with a watchdog
+
+**Issue**: [#105](https://github.com/AmaurySalles/luxdem/issues/105). `python3 -m app.batch.monthly run|publish` runs on the Mac with the system Python (stdlib only): the container has no `runpodctl`, `ssh`, `rsync` or `pg_dump`. DB steps are `docker exec luxdem_backend … typer_app`. `PodLease` deletes the pod on exit, on failure and after 20 min without an output line; a failed delete raises `PodNotDeletedError` naming the pod. Chat goes through an ssh tunnel on 11435 (`ollama.chat_base_url`). The first run takes `--dossiers` by hand (Darius: housing only; no single housing selection exists in code).
+
+---
+
 ## 2026-12 — Audit trail of monthly runs: stages as typed JSON, reviews from `verdict_review`
 
 **Issue**: [#106](https://github.com/AmaurySalles/luxdem/issues/106). `batch_run` (opened by `monthly-scrape-command`), `batch_stage` (one row per stage, details as `ScrapeDetails`/`RunDetails`/`PublishDetails` JSON; a scrape re-check adds a row, the latest counts), `run_output` (summaries and verdicts a run wrote: a link table, since those rows are replaced in place). Reviews are `verdict_review` (#108), not a second table; manual uploads belong to a run by time. `run-report-command` writes `data/runs/<yyyy-mm>.md` and a public extract that labels manual sources without who or why.

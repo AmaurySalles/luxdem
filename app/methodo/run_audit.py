@@ -17,9 +17,12 @@ from app.db_model.tables.batch_run import BatchRun
 from app.db_model.tables.batch_run import BatchStage
 from app.db_model.tables.batch_run import RunOutput
 from app.db_model.tables.dossier import Dossier
+from app.db_model.tables.dossier_summary import DossierSummary
 from app.db_model.tables.manual_upload import ManualUpload
+from app.db_model.tables.onh_summary import OnhSummary
 from app.db_model.tables.verdict_per_law.dossier_verdict import DossierVerdict
 from app.db_model.tables.verdict_per_law.verdict_review import VerdictReview
+from app.db_model.tables.verdict_per_promise.statement_verdict import StatementVerdict
 from app.domain_model import ReviewDecision
 from app.domain_model.batch_run import DETAILS_OF_KIND
 from app.domain_model.batch_run import ReviewRecord
@@ -223,3 +226,23 @@ def write_run_report(run: RunRecord, runs_dir: Path = RUNS_DIR) -> Path:
     path = runs_dir / f"{stem}.md"
     path.write_text(render_run_report(run))
     return path
+
+
+def record_outputs_since(session: Session, run: BatchRun, since: datetime) -> dict[str, int]:
+    """
+    Link every summary and verdict written since `since` to the run; counts per kind.
+
+    Purpose: `record-monthly-run-command`, after the run's chat steps (#105).
+
+    NOTE: by time, since the pipelines replace these rows in place and return no ids.
+    """
+    tables = {RunOutputKind.DOSSIER_SUMMARY: DossierSummary,
+              RunOutputKind.ONH_SUMMARY: OnhSummary,
+              RunOutputKind.DOSSIER_VERDICT: DossierVerdict,
+              RunOutputKind.STATEMENT_VERDICT: StatementVerdict}
+    counts = {}
+    for kind, table in tables.items():
+        ids = list(session.exec(select(table.id).where(table.generated_at >= since)).all())
+        record_outputs(session, run, kind, ids)
+        counts[kind.value] = len(ids)
+    return counts

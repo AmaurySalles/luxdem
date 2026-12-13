@@ -23,6 +23,7 @@ app/
 
   domain_model/       # Pure Python enums / value objects (no DB dependency)
 
+  batch/              # Host-side monthly batch (stdlib only): drives runpodctl, ssh, rsync, docker
   methodo/            # All methodologies for backend and to serve data to front-end
     validation/       # Methodologies related to user input validation
     export/           # Methodologies related to user DB-data exports
@@ -57,6 +58,7 @@ app/
     db_model/      # Can only import from app/domain_model and itself
     methodo/       # Can import from app/domain_model, app/db_model and itself
     pages/         # Can import from all of the above and itself
+    batch/         # Imports only the standard library and itself; calls the app via `docker exec`
         common/    # Components imported into multiple sections or directly into a page
         section/   # Subdirectories grouping components that form a page section
 ```
