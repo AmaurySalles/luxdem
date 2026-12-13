@@ -188,7 +188,7 @@ def settle_assessment(model_assessment: str,
 
     Returns:
         - no action: "sans suite" for a Legislation Statement, else "non vérifiable" (it may
-          have been delivered by means the corpus does not hold);
+          have been delivered by means the documents consulted do not hold);
         - action, none published: "en cours";
         - published action: the model's "tenu" or "partiellement tenu"; None if it answered
           anything else, which contradicts the dossiers it listed.
