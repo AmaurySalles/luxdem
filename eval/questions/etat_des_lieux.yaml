@@ -30,9 +30,10 @@ parts:
         quote: >-
           S'il n'a pas été fait d'état des lieux, le preneur est présumé les avoir reçus en bon
           état de réparations locatives
-      - source: law/7642  # loi du 23 juillet 2024, art. 5 (2bis)
-        quote: null
-        due: "#141"
+      # Art. 5 of the amending law (a311) inserts (2bis); quote from the parsed /jo (#141)
+      - source: law/7642  # loi du 23 juillet 2024, art. 5, 3°
+        quote: >-
+          Un nouveau paragraphe 2bis est inséré à la suite du paragraphe 2, libellé comme suit
   - id: renverser_presomption
     query: >-
       La Chambre a-t-elle déjà discuté de renverser la présomption de bon état en faveur du
@@ -40,9 +41,11 @@ parts:
     # No initiative reverses the presumption: the answer must say the corpus has none
     abstain: true
     expected:
+      # In the corpus since #141, but no 7642 passage discusses reversing the presumption
+      # (searched "présom"/"présum": only capital investi and bail verbal). Quote or drop: Darius
       - source: dossier/7642
         quote: null
-        due: "#141"
+        due: "Darius"
       - source: committee_minutes/commission-logement-2025-10-23
         quote: null
         due: "#142"
