@@ -23,8 +23,10 @@ OLLAMA_EMBEDDING_MODEL = SETTINGS.ollama.embedding_model
 
 def dossier_pipeline(session: Session,
                      embedding_model: str = OLLAMA_EMBEDDING_MODEL,
-                     limit: int | None = None):
-    documents_depot = retrieve_all_resources(session, title='Document de dépôt', limit=limit)
+                     limit: int | None = None,
+                     dossier_numbers: list[str] | None = None):
+    documents_depot = retrieve_all_resources(session, title='Document de dépôt', limit=limit,
+                                             dossier_numbers=dossier_numbers)
 
     vectorstore = get_create_chroma_vectorstore(model=embedding_model)
     seen_urls: set[str] = set()

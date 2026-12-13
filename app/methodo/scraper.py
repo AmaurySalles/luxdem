@@ -45,6 +45,8 @@ except Exception:
 
 
 BASE_URL = "https://www.chd.lu"
+HEADERS = {"User-Agent": "luxdem (+https://github.com/AmaurySalles/luxdem)"}
+DELAY_S = 1.0  # between chd.lu pages: robots.txt disallows /dossier/, so be gentle (map #109)
 SEARCH_PATH = "/fr/searchfolders"
 # chd.lu is a public service: one page per second (known dossiers are skipped without a request)
 _DELAY_S = 1.0
@@ -91,6 +93,30 @@ def scrape_chd_lu_for_dossiers(session: Session, start: int = 8_000, max_consecu
     return summary
 
 
+def scrape_dossiers_by_number(session: Session, numbers: list[str]) -> dict[str, str]:
+    """
+    Scrape and store the given dossiers, whatever their number; those already stored are kept.
+
+    Purpose: brings in older dossiers (< 8000) one by one, e.g. 7642 (#141); the bulk scraper
+    starts at 8000.
+
+    Returns:
+        Error per dossier number that could not be scraped.
+    """
+    failed: dict[str, str] = {}
+    for number in numbers:
+        if session.exec(select(Dossier).where(Dossier.number == number)).first():
+            log.info(f"Dossier #{number} already in the DB")
+            continue
+        dossier = scrape_dossier(urljoin(BASE_URL, f"/fr/dossier/{number}"))
+        time.sleep(DELAY_S)
+        if dossier is None:
+            failed[number] = "no dossier page (see log)"
+            continue
+        upsert_dossier(session, dossier)
+    return failed
+
+
 def scrape_dossier(url: str) -> Dossier | None:
     """Scrape a dossier detail page and extract required fields.
 
@@ -100,7 +126,7 @@ def scrape_dossier(url: str) -> Dossier | None:
     """
     try:
         session = requests.Session()
-        r = session.get(url, timeout=30, verify=False)
+        r = session.get(url, timeout=30, verify=False, headers=HEADERS)
         soup = BeautifulSoup(r.text, PARSER)
         if not (body := soup.find(id="main-content")):
             log.error(f"No main content found for URL: {url}")

@@ -51,12 +51,30 @@ def scrape_chd_lu_for_dossier_command() -> None:
 @typer_app.command()
 def insert_dossier_embedings_command(
     limit: int = typer.Option(None, help="Max number of resources to embed (default: all)"),
+    numbers: list[str] = typer.Argument(None, help="Dossier numbers (default: all dossiers)"),
 ) -> None:
     """
     Insert dossier embedings into the database
     """
     with Session(engine) as session:
-        dossier_pipeline(session, limit=limit)
+        dossier_pipeline(session, limit=limit, dossier_numbers=numbers)
+
+
+@safe_clt
+@typer_app.command()
+def scrape_dossiers_command(
+    numbers: list[str] = typer.Argument(..., help="Dossier numbers, e.g. 7642"),
+) -> None:
+    """
+    Scrape and store the given dossiers, including numbers below 8000 (#141). Then run
+    scrape-dossier-pages-command, insert-dossier-embedings-command, ingest-published-laws-command
+    and embed-chd-documents-command with the same numbers.
+    """
+    from app.methodo.scraper import scrape_dossiers_by_number
+
+    with Session(engine) as session:
+        failed = scrape_dossiers_by_number(session, numbers)
+    typer.echo(f"Dossiers: {len(numbers)}, failed: {failed}")
 
 
 @safe_clt
@@ -828,6 +846,7 @@ def _report_proxies(session: Session) -> None:
 @typer_app.command()
 def scrape_dossier_pages_command(
     limit: int = typer.Option(None, help="Max number of dossiers (default: all)"),
+    numbers: list[str] = typer.Argument(None, help="Dossier numbers (default: all dossiers)"),
 ) -> None:
     """
     Scrape commissions, rapporteurs and vote bulletin links from our dossiers' chd.lu pages,
@@ -837,7 +856,10 @@ def scrape_dossier_pages_command(
     from app.methodo.chd_accountability import scrape_dossier_pages
 
     with Session(engine) as session:
-        dossiers = list(session.exec(select(Dossier).order_by(Dossier.number).limit(limit)).all())
+        query = select(Dossier).order_by(Dossier.number).limit(limit)
+        if numbers:
+            query = query.where(Dossier.number.in_(numbers))
+        dossiers = list(session.exec(query).all())
         failed = scrape_dossier_pages(session, dossiers)
         typer.echo(f"Pages scraped: {len(dossiers) - len(failed)}/{len(dossiers)}, "
                    f"failed: {failed}")

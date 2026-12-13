@@ -22,6 +22,18 @@ Everything runs in Docker (`docker compose up -d`). See `Makefile` and `python3 
 - Real secrets go in `secrets/local.yaml` (gitignored), layered over `config/`.
 - The chat model needs the rented GPU (`ollama.chat_base_url`, an SSH tunnel on 11435); embedding runs on the Mac's Ollama.app. `get_local_llm_client` refuses a host without the pinned digest.
 
+## Writing for people
+
+Write PR descriptions, issue bodies and resolution comments in ASD-STE100 Simplified Technical English. Amaury and testers must understand them without the context.
+
+- Short sentences: 20 words or fewer for instructions, 25 for descriptions. One statement per sentence.
+- Active voice. Write instructions as commands ("Run …", "Merge #151 first").
+- Explain each technical term in plain words the first time. Code names stay as they are, in backticks.
+- PR sections: Why, What it adds, How to run it, Results, For Amaury / For Darius. Put the merge order first when PRs are stacked.
+- Use tables for before/after numbers and for command lists.
+- Commit messages stay short; this rule is for text that people read on GitHub.
+- Merge status: say "ready to merge" only when every GitHub check on the PR's latest commit is green (`gh pr checks <n>`). With no conflicts but checks pending, say "mergeable, CI pending". Local tests do not replace CI.
+
 ## Read when relevant
 
 - `.claude/ARCHITECTURE.md`: before adding modules or Dash pages

@@ -12,6 +12,8 @@ from sqlmodel import select
 
 from app.db_model.tables.actor import Actor
 from app.db_model.tables.actor import ActorAlias
+from app.db_model.tables.actor import DocumentIssuer
+from app.db_model.tables.actor import DossierRole
 from app.db_model.tables.chd_opendata import Ballot
 from app.db_model.tables.chd_opendata import CommissionMembership
 from app.db_model.tables.chd_opendata import SeatVote
@@ -80,3 +82,22 @@ def retrieve_rapporteurs(session: Session) -> list[DossierRapporteur]:
 
 def retrieve_dossier_authors(session: Session) -> list[DossierAuthor]:
     return list(session.exec(select(DossierAuthor)).all())
+
+
+def retrieve_dossier_roles(session: Session, dossier_id: int) -> list[tuple[DossierRole, Actor]]:
+    """A dossier's authors and rapporteurs, as the actor registry resolved them (#150)."""
+    query = (select(DossierRole, Actor).join(Actor, Actor.id == DossierRole.actor_id)
+             .where(DossierRole.dossier_id == dossier_id).order_by(Actor.canonical_name))
+    return list(session.exec(query).all())
+
+
+def retrieve_issued_documents(session: Session,
+                              dossier_id: int) -> list[tuple[DossierDocument, Actor]]:
+    """A dossier's documents with their issuers (avis, amendments, prises de position, #150)."""
+    query = (select(DossierDocument, Actor)
+             .join(DocumentIssuer, (DocumentIssuer.dossier_id == DossierDocument.dossier_id)
+                   & (DocumentIssuer.url == DossierDocument.url))
+             .join(Actor, Actor.id == DocumentIssuer.actor_id)
+             .where(DossierDocument.dossier_id == dossier_id)
+             .order_by(DossierDocument.doc_number, DossierDocument.url))
+    return list(session.exec(query).all())
