@@ -4,6 +4,12 @@ Living record of architectural and operational choices for this project. Each en
 
 ---
 
+## 2026-12 — Monthly scrape: re-read every dossier page, check before the run
+
+**Issue**: [#104](https://github.com/AmaurySalles/luxdem/issues/104), closing #89. `monthly-scrape-command` finds new dossiers, re-reads every dossier page (refreshes `dossier_document`), lists new ONH PDFs by file name (stored ONH URLs are local, so `scrape-onh-command` would duplicate them), then downloads into `data/downloads/chd/` and checks (not PDF, 0 pages, no text layer) every in-scope doc without a parse cache entry. A manual upload (`data/downloads/manual/`, `manual_upload` row: who, why, URL, sha256) replaces the download in the report and in `embed-chd-documents-command`. Downloads skip `parsing/download.py`: editing `parsing/` invalidates the parse cache.
+
+---
+
 ## 2026-12 — Consolidated base laws for citizen questions
 
 **Decision** ([#140](https://github.com/AmaurySalles/luxdem/issues/140)): reverses "skip consolidations" for citizen questions: an amending law can't say what the law says now. `ingest-consolidated-laws-command` embeds the applicable Legilux consolidation (else the `/jo` original) of 14 housing base laws (Code civil: titre VIII only) as `consolidated_law/<key>#<article>`; a new version replaces the old chunks. `akoma_ntoso.py` drops `<del>`, repealed articles and `scl:` metadata, and keeps `2ter`/`175-1` anchors.
