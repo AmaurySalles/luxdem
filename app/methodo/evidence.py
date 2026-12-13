@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from typing import Any
+from typing import Protocol
 
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
@@ -45,6 +46,12 @@ RRF_K = 60  # reciprocal rank fusion constant (Cormack et al. 2009)
 _WORD = re.compile(r"\w+")
 
 
+class Retriever(Protocol):
+    """Chroma's `similarity_search` without filters: the vectorstore or `HybridRetriever`."""
+
+    def similarity_search(self, query: str, k: int) -> list[Document]: ...
+
+
 class DocType(Enum):
     DOSSIER = "dossier"
     ONH = "onh"
@@ -55,6 +62,8 @@ class DocType(Enum):
     AMENDMENT = "amendment"
     GOVERNMENT_POSITION = "government_position"
     COMMITTEE_REPORT = "committee_report"
+    # Current version of a base law (#140), keyed by a slug: `consolidated_law/code-civil`
+    CONSOLIDATED_LAW = "consolidated_law"
 
 
 class Passage(BaseModel):
@@ -70,8 +79,8 @@ class DocEvidence(BaseModel):
 
 def doc_key(metadata: dict[str, Any]) -> str:
     """
-    Chunk's document key: `dossier/<number>`, `law/<number>`, `onh/<file>`, `coalition`, or
-    `<doc_type>/<doc_ref>` for CHD documents (`avis/8535-10`).
+    Chunk's document key: `dossier/<number>`, `law/<number>`, `onh/<file>`, `coalition`,
+    `consolidated_law/<law_key>`, or `<doc_type>/<doc_ref>` for CHD documents (`avis/8535-10`).
     """
     doc_type = DocType(metadata["doc_type"])
     if doc_type in (DocType.DOSSIER, DocType.LAW):
@@ -81,6 +90,8 @@ def doc_key(metadata: dict[str, Any]) -> str:
         return f"onh/{Path(metadata['source_url']).name}"
     if doc_type is DocType.COALITION:
         return doc_type.value
+    if doc_type is DocType.CONSOLIDATED_LAW:
+        return f"{doc_type.value}/{metadata['law_key']}"
     return f"{doc_type.value}/{metadata['doc_ref']}"
 
 
@@ -102,6 +113,17 @@ def retrieve_documents(vectorstore: Chroma, query: str, doc_type: DocType, n_doc
     doc_filter: dict[str, Any] = {"doc_type": doc_type.value}
     hits = vectorstore.similarity_search(
         query, k=fetch_k, filter={"$and": [doc_filter, where]} if where else doc_filter)
+    return group_by_document(hits, n_docs, passages_per_doc)
+
+
+def group_by_document(hits: list[Document], n_docs: int,
+                      passages_per_doc: int = PASSAGES_PER_DOC) -> list[DocEvidence]:
+    """
+    The first `n_docs` distinct documents of ranked `hits`, each with its best passages.
+
+    Purpose: one long law can't fill every slot (#100). Used by `retrieve_documents` (one
+    doc type) and by citizen answers over the hybrid ranking of all documents consulted (#137).
+    """
     docs: dict[str, DocEvidence] = {}
     for hit in hits:
         if _SKIPPED_HEADING in (hit.metadata.get("heading_path") or ""):
@@ -139,6 +161,11 @@ def find_citations(text: str) -> list[str]:
             for part in re.split(r"[;,]", group) if "#" in part]
 
 
+def split_sentences(text: str) -> list[str]:
+    """Sentences of `text`, split after `.`, `!`, `?` or a citation's `]`."""
+    return [s for s in _SENTENCE_END.split(text) if s.strip()]
+
+
 def split_citations(text: str) -> list[str | list[str]]:
     """
     `text` cut into plain strings and citation groups (the ids of one `[id; id]`), in order.
@@ -160,7 +187,7 @@ def split_citations(text: str) -> list[str | list[str]]:
 
 def find_overcited_sentences(text: str, max_ids: int = MAX_IDS_PER_SENTENCE) -> list[str]:
     """Sentences of `text` citing more than `max_ids` passage ids."""
-    return [sentence for sentence in _SENTENCE_END.split(text)
+    return [sentence for sentence in split_sentences(text)
             if len(find_citations(sentence)) > max_ids]
 
 

@@ -8,7 +8,7 @@ class Instrument(str, Enum):
 
     NOTE: it never filters what is judged; it decides what an absence of laws means. Only a
     Legislation statement no law acts on is "sans suite"; the others may have been delivered
-    by means the corpus does not hold yet (budgets, règlements, agencies).
+    by means the documents consulted do not hold yet (budgets, règlements, agencies).
     """
     Legislation = "législation"
     Regulation = "réglementation"

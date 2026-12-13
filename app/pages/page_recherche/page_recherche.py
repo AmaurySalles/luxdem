@@ -1,6 +1,7 @@
 """
-Beta search page (#108): hybrid keyword + semantic search over the whole corpus, filtered by
-document type; each hit shows its verbatim passage and opens its official source. French only.
+Beta search page (#108): hybrid keyword + semantic search over all documents consulted,
+filtered by document type; each hit shows its verbatim passage and opens its official source.
+French only.
 """
 import dash_mantine_components as dmc
 from dash import callback
@@ -17,7 +18,7 @@ from sqlmodel import Session
 
 from app.constants import BETA_BUNDLE_DIR
 from app.constants import COALITION_URL
-from app.methodo.beta_search import search_corpus
+from app.methodo.beta_search import search_documents
 from app.methodo.beta_search import SearchHit
 from app.methodo.beta_search import site_retriever
 from app.methodo.evidence import DocType
@@ -59,8 +60,8 @@ DOC_TYPE_LABELS = {
 def _layout() -> dmc.Stack:
     return dmc.Stack([
         dmc.Title('Chercher dans les textes', order=2),
-        dmc.Text('Mots exacts (« garantie locative », « 1731 ») et sens proche, sur tout le '
-                 'corpus.', fz=13, c='dimmed'),
+        dmc.Text('Mots exacts (« garantie locative », « 1731 ») et sens proche, dans tous les '
+                 'documents consultés.', fz=13, c='dimmed'),
         dmc.Group([
             dmc.TextInput(id=QUERY, placeholder='ex. état des lieux d’entrée', style={'flex': 1},
                           debounce=True),
@@ -97,8 +98,8 @@ def render_search_page(pathname: str) -> dmc.Stack | list:
           prevent_initial_call=True)
 def run_search(n_clicks, query, doc_types) -> dmc.Stack | dmc.Text:
     retriever = site_retriever(BETA_BUNDLE_DIR)
-    hits = search_corpus(retriever, query or '',
-                         {DocType(t) for t in doc_types} if doc_types else None)
+    hits = search_documents(retriever, query or '',
+                            {DocType(t) for t in doc_types} if doc_types else None)
     if not hits:
         return dmc.Text('Aucun passage trouvé.', fz=13, c='dimmed')
     with Session(engine) as session:

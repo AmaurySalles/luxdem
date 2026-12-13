@@ -2,20 +2,24 @@
 Citizen-question regression harness (#136): score retrieval for the questions in
 `eval/questions/*.yaml` before any answer path exists, so each fix shows its effect.
 
-- A question splits into parts, each searched as its own query over the whole corpus.
+- A question splits into parts, each searched as its own query over all documents consulted.
 - An expected source is a doc key plus a verbatim quote, matched as in the gold set
   (`pilot_b.is_gold_hit`). Its rank is that of the first chunk holding the quote.
 - Sources due later (`due: "#140"`) are listed, not scored, until their ticket brings them in.
-- `abstain: true` marks a part the corpus cannot support; it is checked once answers exist.
+- `abstain: true` marks a part the documents consulted cannot support. `score_answer` checks a
+  stored answer (#137): which expected sources it cites, and how many of its parts abstain.
 """
+from dataclasses import asdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
-from typing import Protocol
 
 import yaml
 from langchain_core.documents import Document
 
+from app.methodo.evidence import Retriever
+from app.methodo.consulted_documents import SCOPE_PREFIX
+from app.methodo.question_answer import CitedAnswer
 from app.methodo.pilot_b import EVAL_DIR
 from app.methodo.pilot_b import GoldPassage
 from app.methodo.pilot_b import is_gold_hit
@@ -23,15 +27,11 @@ from app.methodo.pilot_b import is_gold_hit
 QUESTIONS_DIR = EVAL_DIR / "questions"
 
 
-class Retriever(Protocol):
-    def similarity_search(self, query: str, k: int) -> list[Document]: ...
-
-
 @dataclass(frozen=True)
 class ExpectedSource:
     source: str  # doc key
     quote: str | None  # None only while due
-    due: str | None  # ticket that brings the source into the corpus
+    due: str | None  # ticket that brings the source into the documents consulted
 
 
 @dataclass(frozen=True)
@@ -59,7 +59,7 @@ class SourceRank:
 @dataclass(frozen=True)
 class PartResult:
     part: QuestionPart
-    sources: list[SourceRank]  # in-corpus expected sources only
+    sources: list[SourceRank]  # expected sources among the documents consulted only
 
     def summary(self, k: int) -> dict[str, Any]:
         return {"query": self.part.query, "abstain": self.part.abstain,
@@ -84,12 +84,12 @@ class QuestionReport:
 
 
 class MissingQuoteError(ValueError):
-    """An expected source in the corpus has no quote, so it could never be matched."""
+    """An expected source among the documents consulted has no quote, so it could never match."""
 
     def __init__(self, part: str, source: str) -> None:
         self.part = part
         self.source = source
-        super().__init__(f"part {part}: {source} needs a quote (or `due:` if not in the corpus)")
+        super().__init__(f"part {part}: {source} needs a quote (or `due:` if not consulted yet)")
 
 
 def _expected_source(pid: str, raw: dict[str, Any]) -> ExpectedSource:
@@ -127,3 +127,41 @@ def score_questions(retriever: Retriever, questions: list[Question],
             parts[f"{q.qid}/{p.pid}"] = PartResult(
                 p, [SourceRank(e.source, _rank(chunks, e)) for e in p.expected if e.due is None])
     return QuestionReport(parts, depth)
+
+
+@dataclass(frozen=True)
+class AnswerScore:
+    """
+    How a stored answer meets its question file.
+
+    NOTE: the model splits the question itself, so its parts are not matched one to one with
+    the file's: sources are checked over the whole answer, abstentions as counts.
+    """
+    cited_sources: list[str]  # expected consulted sources the answer cites
+    uncited_sources: list[str]  # expected consulted sources it doesn't
+    abstaining_parts: int
+    abstentions_stating_scope: int  # abstaining parts that say what was searched (#138)
+    expected_abstentions: int  # parts marked `abstain: true`
+    dropped_sentences: int  # uncited claims removed before display
+
+    def summary(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def score_answer(answer: CitedAnswer, question: Question) -> AnswerScore:
+    """
+    Score an answer to `question` against its expected sources and abstentions.
+
+    Purpose: `score-answers-command`, the before/after check of each answer change (#137).
+    """
+    cited_docs = {cid.split("#")[0] for cid in answer.cited_ids()}
+    expected = list(dict.fromkeys(e.source for p in question.parts for e in p.expected
+                                  if e.due is None))
+    return AnswerScore(
+        cited_sources=[s for s in expected if s in cited_docs],
+        uncited_sources=[s for s in expected if s not in cited_docs],
+        abstaining_parts=sum(p.abstains for p in answer.parts),
+        abstentions_stating_scope=sum(p.abstains and SCOPE_PREFIX in p.answer
+                                      for p in answer.parts),
+        expected_abstentions=sum(p.abstain for p in question.parts),
+        dropped_sentences=sum(len(p.dropped_sentences) for p in answer.parts))

@@ -1,6 +1,6 @@
 """
-Search on the beta site (#108): hybrid keyword + dense search over the whole corpus, with the
-query embedded by the pinned arctic build (the server's CPU Ollama), filtered by doc type.
+Search on the beta site (#108): hybrid keyword + dense search over all documents consulted, with
+the query embedded by the pinned arctic build (the server's CPU Ollama), filtered by doc type.
 """
 from dataclasses import dataclass
 from functools import lru_cache
@@ -30,11 +30,11 @@ class SearchHit:
     metadata: dict[str, Any]
 
 
-def search_corpus(retriever: Retriever,
-                  query: str,
-                  doc_types: set[DocType] | None,
-                  k: int = DEFAULT_HITS,
-                  ) -> list[SearchHit]:
+def search_documents(retriever: Retriever,
+                     query: str,
+                     doc_types: set[DocType] | None,
+                     k: int = DEFAULT_HITS,
+                     ) -> list[SearchHit]:
     """
     The `k` best passages for `query`, of `doc_types` only when given, in rank order.
 
