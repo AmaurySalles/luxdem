@@ -25,13 +25,16 @@ from app.db_model.tables.dossier import Dossier
 from app.db_model.tables.dossier_page import DossierDocument
 from app.db_model.tables.manual_upload import ManualUpload
 from app.db_model.tables.onh_publication import OnhPublication
-from app.db_model.tables.resource import Resource
 from app.methodo.chd_accountability import scrape_dossier_pages
 from app.methodo.chd_document_pipeline import documents_to_embed
+from app.methodo.chd_document_pipeline import parse_job
+from app.methodo.chd_document_pipeline import with_doc_refs
 from app.methodo.onh_paths import DOWNLOADS_DIR
 from app.methodo.parse_cache import PARSE_CACHE_DIR
+from app.methodo.parse_cache import ParseJob
 from app.methodo.parse_cache import cache_path
 from app.methodo.scraper import scrape_chd_lu_for_dossiers
+from app.methodo.stale_chunk_migration import collect_targets
 
 log = logger_get(__name__)
 
@@ -40,7 +43,6 @@ ONH_LISTING_URL = f"{ONH_BASE}/fr/observatoire-habitat/publications.html"
 MANUAL_DIR = DOWNLOADS_DIR / "manual"
 CHD_DOWNLOADS_DIR = DOWNLOADS_DIR / "chd"
 USER_AGENT = "luxdem-monthly-scrape (+https://github.com/AmaurySalles/luxdem)"
-_DEPOT_TITLE = "Document de dépôt"  # `resource` title of the dépôt (dossier_pipeline)
 _TIMEOUT_S = (10, 60)
 # chd.lu is a public service: one request per second.
 _DELAY_S = 1.0
@@ -217,26 +219,42 @@ class ScrapeReport:
     check: DocumentCheck
 
 
-def pending_documents(session: Session, cache_dir: Path = PARSE_CACHE_DIR,
-                      ) -> list[PendingDocument]:
+@dataclass(frozen=True)
+class PendingJob:
+    """A parse job the next run needs, with the dossier it belongs to."""
+    dossier_number: str
+    job: ParseJob
+
+
+def pending_jobs(session: Session, cache_dir: Path = PARSE_CACHE_DIR) -> list[PendingJob]:
     """
     Every document the next run will parse: in scope for embedding, without a parse cache
-    entry (under any fingerprint).
+    entry (under any fingerprint), as the embedding pipelines will parse it.
 
-    Purpose: what the scrape report downloads and checks. Covers the dépôts of
-    `insert-dossier-embedings-command` (`resource`) and the documents of
-    `embed-chd-documents-command` (`dossier_document`).
+    Purpose: the scrape report checks these documents; the monthly run's manifest (#105)
+    sends them to the rented pod. Covers the dépôts of `insert-dossier-embedings-command`
+    (`resource`) and the documents of `embed-chd-documents-command` (`dossier_document`).
     """
-    pending: dict[str, PendingDocument] = {}
-    depots = session.exec(select(Resource, Dossier.number).join(Dossier)
-                          .where(Resource.title == _DEPOT_TITLE)).all()
-    for resource, number in depots:
-        pending[resource.url] = PendingDocument(resource.url, f"#{number} {resource.title}")
+    pending: dict[str, PendingJob] = {}
+    for job in collect_targets(session, include_onh=False):
+        pending[job.source_url] = PendingJob(job.metadata["number"], job)
     for dossier in session.exec(select(Dossier).order_by(Dossier.number)).all():
-        for document in documents_to_embed(session, dossier):
-            pending[document.url] = PendingDocument(document.url,
-                                                    f"#{dossier.number} {document.label[:80]}")
-    return [doc for url, doc in pending.items() if not cache_path(cache_dir, url).exists()]
+        documents = documents_to_embed(session, dossier)
+        for document, doc_ref in with_doc_refs(dossier.number, documents):
+            job = parse_job(dossier, document, doc_ref, source=document.url)
+            pending[document.url] = PendingJob(dossier.number, job)
+    return [p for url, p in pending.items() if not cache_path(cache_dir, url).exists()]
+
+
+def pending_documents(session: Session) -> list[PendingDocument]:
+    """The pending jobs as the scrape report lists them."""
+    return [PendingDocument(p.job.source_url, f"#{p.dossier_number} {p.job.label[:80]}")
+            for p in pending_jobs(session)]
+
+
+def download_path(url: str, downloads_dir: Path = CHD_DOWNLOADS_DIR) -> Path:
+    """Where `fetch_politely` keeps a document: URL hash prefix, since file names repeat."""
+    return downloads_dir / f"{hashlib.md5(url.encode()).hexdigest()[:8]}_{url.rsplit('/', 1)[-1]}"
 
 
 def fetch_politely(url: str, downloads_dir: Path = CHD_DOWNLOADS_DIR) -> Path:
@@ -248,8 +266,7 @@ def fetch_politely(url: str, downloads_dir: Path = CHD_DOWNLOADS_DIR) -> Path:
     NOTE: not `parsing.download.download_pdf`: changing any file in `parsing/` invalidates
     the whole parse cache, and that one saves under the working directory, not `data/`.
     """
-    name = f"{hashlib.md5(url.encode()).hexdigest()[:8]}_{url.rsplit('/', 1)[-1]}"
-    dest = downloads_dir / name
+    dest = download_path(url, downloads_dir)
     if dest.exists():
         return dest
     time.sleep(_DELAY_S)

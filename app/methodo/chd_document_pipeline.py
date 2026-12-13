@@ -75,14 +75,14 @@ def chd_document_pipeline(session: Session, dossiers: list[Dossier]) -> ChdDocum
         documents = documents_to_embed(session, dossier)
         report.removed_chunks += _remove_stale_chunks(vectorstore, dossier.number,
                                                       {d.url for d in documents})
-        for document, doc_ref in _with_doc_refs(dossier.number, documents):
+        for document, doc_ref in with_doc_refs(dossier.number, documents):
             if vectorstore.get(where={"source_url": document.url}, limit=1)["ids"]:
                 continue
             label = f"#{dossier.number} {document.label[:80]}"
             try:
                 source = (str(DOWNLOADS_DIR / manual[document.url].file)
                           if document.url in manual else document.url)
-                chunks = _parse(document, chunk_metadata(dossier, document, doc_ref), source)
+                chunks = _parse(parse_job(dossier, document, doc_ref, source))
             # Docling raises many unrelated types; one bad PDF must not stop the batch, and
             # every failure is logged and reported (same boundary as the stale-chunk migration)
             except Exception as error:
@@ -106,8 +106,8 @@ def documents_to_embed(session: Session, dossier: Dossier) -> list[DossierDocume
     return retrieve_dossier_documents(session, dossier.id, kinds)
 
 
-def _with_doc_refs(dossier_number: str, documents: list[DossierDocument],
-                   ) -> list[tuple[DossierDocument, str]]:
+def with_doc_refs(dossier_number: str, documents: list[DossierDocument],
+                  ) -> list[tuple[DossierDocument, str]]:
     """
     Each document with its citation key: `8535-10` from doc number 8535/10, `8535-13-2` for
     the second upload sharing a number, `8535-20260715_TexteVote` without a number.
@@ -144,16 +144,25 @@ def chunk_metadata(dossier: Dossier, document: DossierDocument, doc_ref: str) ->
     }
 
 
-def _parse(document: DossierDocument, metadata: dict[str, Any],
-           source: str) -> list[dict[str, Any]]:
-    """Docling chunks of `source` (URL or local file), from the parse cache when valid (#46)."""
-    job = ParseJob(source_url=document.url, label=document.label, source=source,
-                   metadata=metadata)
+def parse_job(dossier: Dossier, document: DossierDocument, doc_ref: str,
+              source: str) -> ParseJob:
+    """
+    A CHD document as a parse job; `source` is its URL or a local copy.
+
+    Purpose: shared by this pipeline and the monthly run's manifest (#105), so the rented
+    pod fills the cache entries this pipeline then reads.
+    """
+    return ParseJob(source_url=document.url, label=document.label, source=source,
+                    metadata=chunk_metadata(dossier, document, doc_ref))
+
+
+def _parse(job: ParseJob) -> list[dict[str, Any]]:
+    """Docling chunks of the job, from the parse cache when it holds a valid entry (#46)."""
     fingerprint = job.fingerprint()
-    chunks = load_cached_chunks(PARSE_CACHE_DIR, document.url, fingerprint)
+    chunks = load_cached_chunks(PARSE_CACHE_DIR, job.source_url, fingerprint)
     if chunks is None:
         chunks = job.parse()
-        save_cached_chunks(PARSE_CACHE_DIR, document.url, document.label, fingerprint, chunks)
+        save_cached_chunks(PARSE_CACHE_DIR, job.source_url, job.label, fingerprint, chunks)
     return chunks
 
 

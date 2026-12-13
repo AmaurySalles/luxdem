@@ -54,7 +54,7 @@ class ManifestFilesMissingError(Exception):
         super().__init__(f"{len(missing)} doc(s) have no local PDF:\n{lines}")
 
 
-def _to_row(job: ParseJob, data_dir: Path) -> ManifestRow:
+def manifest_row(job: ParseJob, data_dir: Path) -> ManifestRow:
     path = Path(job.source)
     with pypdfium2.PdfDocument(path) as pdf:
         page_count = len(pdf)
@@ -85,7 +85,7 @@ def build_manifest(session: Session,
                or not Path(job.source).resolve().is_relative_to(data_root)]
     if missing:
         raise ManifestFilesMissingError(missing)
-    return [_to_row(job, data_dir) for job in jobs]
+    return [manifest_row(job, data_dir) for job in jobs]
 
 
 def write_manifest(rows: list[ManifestRow], path: Path) -> None:
