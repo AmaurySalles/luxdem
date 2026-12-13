@@ -43,7 +43,7 @@ def _chunk(number: str, text: str) -> Document:
 
 
 class FakeVectorstore:
-    """Returns the same ranked chunks for every query, like a corpus with one answer."""
+    """Returns the same ranked chunks for every query, like a collection with one answer."""
 
     def __init__(self, ranked: list[Document]) -> None:
         self.ranked = ranked
@@ -71,7 +71,7 @@ class QuestionEvalTest(unittest.TestCase):
     def setUp(self) -> None:
         self.question = _load(QUESTION_YAML)
 
-    def test_rejects_in_corpus_source_without_quote(self) -> None:
+    def test_rejects_consulted_source_without_quote(self) -> None:
         text = QUESTION_YAML.replace('quote: "constat écrit et contradictoire"', "quote: null")
         with self.assertRaises(MissingQuoteError) as raised:
             _load(text)
@@ -99,7 +99,7 @@ class QuestionEvalTest(unittest.TestCase):
                                                answer="Présumé en bon état [dossier/8535#3].",
                                                dropped_sentences=["Sans source."]),
                                     AnswerPart(sub_question=sq, abstains=True,
-                                               answer=f"{NO_EVIDENCE} Corpus consulté : x.")])
+                                               answer=f"{NO_EVIDENCE} Documents consultés : x.")])
         score = score_answer(answer, self.question)
         self.assertEqual(["dossier/8535"], score.cited_sources)
         self.assertEqual(["dossier/7642"], score.uncited_sources)

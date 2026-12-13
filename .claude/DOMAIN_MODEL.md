@@ -138,7 +138,7 @@ The judgement on one Dossier: which coalition commitments it acts on and how far
 _Avoid_: Dossier verdict (that is the table's name), per-law analysis
 
 **Citizen question**:
-A French question from the curated list, answered in the monthly batch from cited passages only; a part no passage supports says the corpus has no trace of it.
+A French question from the curated list, answered in the monthly batch from cited passages only; a part no passage supports says the documents consulted hold no trace of it.
 _Avoid_: Query (that is the search string), Topic query
 
 **Actor record**:

@@ -4,11 +4,11 @@ Cited answers to citizen questions (#137, map #109): French only, every claim ci
 1. The chat model splits the question into sub-questions and rewrites each into the French
    legal keywords a law text would use: the question as asked found 1/10 chunks on topic,
    a keyword rewrite 10/10 (#136).
-2. Each sub-question's keywords are searched over the whole corpus (hybrid, #139) and grouped
+2. Each sub-question's keywords are searched over all documents consulted (hybrid, #139) and grouped
    per document, so one long law can't take every slot.
 3. The model answers each sub-question from those passages only. A sentence with no citation,
    or citing a passage it wasn't given, is dropped; a sub-question left with nothing gets
-   `NO_EVIDENCE` followed by the corpus scope (#138): what was searched, what is missing.
+   `NO_EVIDENCE` followed by the documents consulted (#138): what was searched, what is missing.
 
 Answers are precomputed in the monthly GPU batch and reviewed like verdicts: each stores the
 model digest, prompt version and passages it saw.
@@ -22,7 +22,7 @@ from pydantic import BaseModel
 from app.methodo.cited_verdict import format_passages
 from app.methodo.cited_verdict import parse_verdict_json
 from app.methodo.cited_verdict import SOURCE_RULES
-from app.methodo.corpus_scope import CorpusScope
+from app.methodo.consulted_documents import ConsultedDocuments
 from app.methodo.evidence import DocEvidence
 from app.methodo.evidence import FETCH_K
 from app.methodo.evidence import find_citations
@@ -36,12 +36,14 @@ from app.methodo.local_llm import CHAT_MODEL_ID
 
 log = logger_get(__name__)
 
-NO_EVIDENCE = "Aucune trace dans le corpus."
+NO_EVIDENCE = "Aucune trace dans les documents consultés."
 DOCS_PER_SUB_QUESTION = 6
 PASSAGES_PER_DOC = 3  # 6 docs x 3 passages x up to 4 sub-questions fits the 32k context
 MAX_SUB_QUESTIONS = 4
 # Bumped with each change to the prompts, so stored answers are regenerated
-ANSWER_PROMPT_VERSION = 2  # 2: corpus scope in the prompt and in abstentions (#138)
+# 2: documents consulted in the prompt and in abstentions (#138)
+# 3: « documents consultés » replaces « corpus » in what the citizen reads (#153)
+ANSWER_PROMPT_VERSION = 3
 ANSWER_VERSION = f"{CHAT_MODEL_ID}/answer-prompt-{ANSWER_PROMPT_VERSION}"
 
 
@@ -62,7 +64,7 @@ class CitedAnswer(BaseModel):
     question: str
     parts: list[AnswerPart]
     passages: list[Passage]
-    corpus_scope: str = ""  # what was searched and what is missing, as shown (#138)
+    consulted_documents: str = ""  # what was searched and what is missing, as shown (#138)
     overcited_sentences: list[str] = []
 
     def cited_ids(self) -> list[str]:
@@ -83,10 +85,10 @@ full sentence.
 Answer in JSON: {{"sub_questions": [{{"question": "...", "keywords": "..."}}]}}"""
 
 _ANSWER_PROMPT = f"""You answer a citizen's question about Luxembourg law, one sub-question
-at a time, from verbatim passages of the legislative corpus only.
+at a time, from verbatim passages of the documents consulted only.
 
-You will receive what the corpus holds and lacks, then each sub-question with the passages
-found for it, grouped by document.
+You will receive the documents consulted and the sources not consulted yet, then each
+sub-question with the passages found for it, grouped by document.
 
 {SOURCE_RULES}
 
@@ -97,17 +99,18 @@ Answer rules:
   that says it (the law, the bill and its number).
 - A passage on a nearby subject is no answer. If no passage answers a sub-question, its answer
   is exactly "{NO_EVIDENCE}". If passages answer only part of it, answer that part and end
-  with one sentence starting "Aucune trace dans le corpus" saying what is not covered.
-- When the corpus lacks the kind of source that would answer (e.g. questions parlementaires,
-  débats), say so in that sentence, naming the missing source as the scope lists it.
+  with one sentence starting "Aucune trace dans les documents consultés" saying what is not
+  covered.
+- When the documents consulted lack the kind of source that would answer (e.g. questions
+  parlementaires, débats), say so in that sentence, naming the missing source as the scope lists it.
 
 Answer in JSON, one entry per sub-question, in order: {{"parts": [{{"answer": "..."}}]}}"""
 
 
 def answer_question(client: Client, retriever: Retriever, question: str,
-                    scope: CorpusScope) -> CitedAnswer:
+                    scope: ConsultedDocuments) -> CitedAnswer:
     """
-    Answer a French citizen question from cited corpus passages only.
+    Answer a French citizen question from cited passages of the documents consulted only.
 
     Purpose: the model calls of `answer-question-command`, run in the monthly GPU batch.
 
@@ -115,7 +118,7 @@ def answer_question(client: Client, retriever: Retriever, question: str,
         client: Ollama client of the pinned chat model.
         retriever: hybrid search over the whole collection (`HybridRetriever`).
         question: the citizen's question, in French.
-        scope: the collection's scope (`load_corpus_scope`), stated with every abstention.
+        scope: the collection's scope (`load_consulted_documents`), stated with every abstention.
 
     Returns:
         The answer per sub-question, with every passage shown to the model.
@@ -127,7 +130,7 @@ def answer_question(client: Client, retriever: Retriever, question: str,
     passages = list({p.id: p for docs in evidence for doc in docs
                      for p in doc.passages}.values())
     scope_text = scope.describe()
-    user_msg = "\n\n".join([f"## Périmètre du corpus\n{scope_text}",
+    user_msg = "\n\n".join([f"## Documents consultés\n{scope_text}",
                             *(_format_sub_question(i, sq, docs) for i, (sq, docs)
                               in enumerate(zip(sub_questions, evidence), 1))])
     raw = chat_completion(client, _ANSWER_PROMPT, user_msg, json_mode=True)
@@ -136,7 +139,7 @@ def answer_question(client: Client, retriever: Retriever, question: str,
     parts = [_checked_part(sq, _reply_text(replies, i), known, scope_text)
              for i, sq in enumerate(sub_questions)]
     answer = CitedAnswer(question=question, parts=parts, passages=passages,
-                         corpus_scope=scope_text,
+                         consulted_documents=scope_text,
                          overcited_sentences=[s for part in parts
                                               for s in find_overcited_sentences(part.answer)])
     dropped = sum(len(p.dropped_sentences) for p in parts)

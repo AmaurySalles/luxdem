@@ -5,7 +5,7 @@ from unittest.mock import MagicMock
 
 from langchain_core.documents import Document
 
-from app.methodo.corpus_scope import corpus_scope
+from app.methodo.consulted_documents import consulted_documents
 from app.methodo.question_answer import answer_question
 from app.methodo.question_answer import NO_EVIDENCE
 
@@ -32,7 +32,8 @@ CHUNKS = [
 ]
 
 
-SCOPE = corpus_scope([{"doc_type": "dossier", "number": "8535", "deposit_date": "2025-04-01"}])
+SCOPE = consulted_documents([{"doc_type": "dossier", "number": "8535",
+                              "deposit_date": "2025-04-01"}])
 
 
 class FakeRetriever:
@@ -88,13 +89,14 @@ class AnswerQuestionTest(unittest.TestCase):
     def test_partial_answer_keeps_its_abstention_sentence(self) -> None:
         reply = {"parts": [
             {"answer": "L'état des lieux est établi contradictoirement [dossier/8535#4]. "
-                       "Aucune trace dans le corpus sur les frais d'expert."},
+                       "Aucune trace dans les documents consultés sur les frais d'expert."},
             {"answer": NO_EVIDENCE},
         ]}
         answer = answer_question(_client(PLAN, reply), FakeRetriever(CHUNKS), QUESTION, SCOPE)
         part1 = answer.parts[0]
-        self.assertIn("Aucune trace dans le corpus sur les frais d'expert.", part1.answer)
-        self.assertNotIn("Corpus consulté", part1.answer)
+        self.assertIn("Aucune trace dans les documents consultés sur les frais d'expert.",
+                      part1.answer)
+        self.assertNotIn("Documents consultés", part1.answer)
         self.assertFalse(part1.abstains)
 
     def test_searches_keywords_grouped_by_document(self) -> None:
@@ -107,9 +109,9 @@ class AnswerQuestionTest(unittest.TestCase):
         self.assertEqual(2, prompt.count("### dossier/8535"))
         self.assertIn("[dossier/8535#3] À défaut", prompt)
         self.assertTrue(all(p.abstains for p in answer.parts))
-        # the model is told what the corpus holds and lacks (#138)
+        # the model is told the documents consulted and those not consulted yet (#138)
         self.assertIn(SCOPE.describe(), prompt)
-        self.assertEqual(SCOPE.describe(), answer.corpus_scope)
+        self.assertEqual(SCOPE.describe(), answer.consulted_documents)
 
     def test_unusable_plan_searches_the_question_as_asked(self) -> None:
         retriever = FakeRetriever(CHUNKS)

@@ -314,13 +314,13 @@ def answer_question_command(
     host: str = typer.Option(MAC_OLLAMA, help="Ollama that embeds the queries"),
 ) -> None:
     """
-    Cited answers to citizen questions (#137): every claim cites a corpus passage. Needs the
+    Cited answers to citizen questions (#137): every claim cites a passage. Needs the
     chat model on the rented GPU. An answer stored by the same model and prompt is kept.
     """
     from app.db_model.retrievers.question_answer_retriever import persist_question_answer
     from app.db_model.retrievers.question_answer_retriever import retrieve_question_answer
     from app.methodo.chroma import get_create_chroma_vectorstore
-    from app.methodo.corpus_scope import load_corpus_scope
+    from app.methodo.consulted_documents import load_consulted_documents
     from app.methodo.evidence import HybridRetriever
     from app.methodo.evidence import KeywordIndex
     from app.methodo.local_llm import get_local_llm_client
@@ -333,7 +333,7 @@ def answer_question_command(
     questions = questions or [q.text for q in load_questions()]
     vectorstore = get_create_chroma_vectorstore(OLLAMA_EMBEDDING_MODEL, host=host)
     retriever = HybridRetriever(vectorstore, KeywordIndex.from_vectorstore(vectorstore))
-    scope = load_corpus_scope(vectorstore)
+    scope = load_consulted_documents(vectorstore)
     typer.echo(scope.describe())
     with Session(engine) as session:
         for question in questions:
@@ -420,7 +420,7 @@ def cleanup_stale_chunks_command(
     onh_dir: Path = typer.Option(None, help="Fallback dir for ONH PDFs missing in data/downloads"),
     onh: bool = typer.Option(True, help="Include ONH publications"),
     dossiers: bool = typer.Option(True, help="Include dossiers"),
-    limit: int = typer.Option(None, help="Max number of docs per corpus"),
+    limit: int = typer.Option(None, help="Max number of docs per source"),
     cache_dir: Path = typer.Option(None, help="Parse cache dir (default: data/parse_cache)"),
 ) -> None:
     """
