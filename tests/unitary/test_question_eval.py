@@ -99,7 +99,7 @@ class QuestionEvalTest(unittest.TestCase):
                                                answer="Présumé en bon état [dossier/8535#3].",
                                                dropped_sentences=["Sans source."]),
                                     AnswerPart(sub_question=sq, abstains=True,
-                                               answer=f"{NO_EVIDENCE} Corpus consulté : x.")])
+                                               answer=f"{NO_EVIDENCE} Documents consultés : x.")])
         score = score_answer(answer, self.question)
         self.assertEqual(["dossier/8535"], score.cited_sources)
         self.assertEqual(["dossier/7642"], score.uncited_sources)

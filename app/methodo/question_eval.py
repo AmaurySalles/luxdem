@@ -18,7 +18,7 @@ import yaml
 from langchain_core.documents import Document
 
 from app.methodo.evidence import Retriever
-from app.methodo.corpus_scope import SCOPE_PREFIX
+from app.methodo.consulted_documents import SCOPE_PREFIX
 from app.methodo.question_answer import CitedAnswer
 from app.methodo.pilot_b import EVAL_DIR
 from app.methodo.pilot_b import GoldPassage

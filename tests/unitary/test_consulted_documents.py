@@ -1,7 +1,7 @@
-"""Corpus scope stated in no-evidence answers (#138)."""
+"""Documents consulted, stated in no-evidence answers (#138)."""
 import unittest
 
-from app.methodo.corpus_scope import corpus_scope
+from app.methodo.consulted_documents import consulted_documents
 
 METADATAS = [
     {"doc_type": "dossier", "number": "8000", "deposit_date": "2022-04-29"},
@@ -13,9 +13,9 @@ METADATAS = [
 ]
 
 
-class CorpusScopeTest(unittest.TestCase):
+class ConsultedDocumentsTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.scope = corpus_scope(METADATAS)
+        self.scope = consulted_documents(METADATAS)
 
     def test_counts_documents_with_number_and_date_ranges(self) -> None:
         text = self.scope.describe()
@@ -29,8 +29,8 @@ class CorpusScopeTest(unittest.TestCase):
         self.assertIn("questions parlementaires", text)
         self.assertIn("débats", text)
         # a doc type with no chunk yet is absent too
-        self.assertIn("rapports de commission", text.split("Absents du corpus")[1])
-        self.assertNotIn("avis", text.split("Absents du corpus")[1])
+        self.assertIn("rapports de commission", text.split("Pas encore consultés")[1])
+        self.assertNotIn("avis", text.split("Pas encore consultés")[1])
 
 
 if __name__ == "__main__":

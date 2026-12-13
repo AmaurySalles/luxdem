@@ -1,9 +1,10 @@
 """
-What the corpus holds and lacks (#138), stated with every no-evidence answer: « Aucune trace
-dans le corpus » means nothing unless the reader knows what was searched.
+The documents consulted and the sources not consulted yet (#138, #153), stated with every
+no-evidence answer: « Aucune trace dans les documents consultés » means nothing unless the
+reader knows what was searched.
 
 Computed from the chunk metadata of the collection, so it follows each ingest: doc count,
-dossier number range and date range per doc type, and the sources not in the corpus.
+dossier number range and date range per doc type, and the sources not consulted yet.
 """
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -33,7 +34,7 @@ _DATES = {DocType.DOSSIER: ("deposit_date", "déposés"),
           DocType.LAW: ("publication_date", "publiées")}
 _NUMBERED = {DocType.DOSSIER}
 # Sources with no doc type yet: each ingest ticket removes its own (#142–#146)
-SCOPE_PREFIX = "Corpus consulté :"
+SCOPE_PREFIX = "Documents consultés :"
 NOT_INGESTED = ("questions parlementaires", "procès-verbaux des commissions",
                 "motions et résolutions", "débats en séance plénière")
 
@@ -58,9 +59,9 @@ class SourceScope:
 
 
 @dataclass(frozen=True)
-class CorpusScope:
+class ConsultedDocuments:
     sources: list[SourceScope]  # doc types with at least one chunk
-    absent: list[str]  # French labels of sources the corpus lacks
+    absent: list[str]  # French labels of sources not consulted yet
 
     def describe(self) -> str:
         """
@@ -70,10 +71,10 @@ class CorpusScope:
         answer prompt (`question_answer`).
         """
         searched = " ; ".join(source.describe() for source in self.sources)
-        return f"{SCOPE_PREFIX} {searched}. Absents du corpus : {', '.join(self.absent)}."
+        return f"{SCOPE_PREFIX} {searched}. Pas encore consultés : {', '.join(self.absent)}."
 
 
-def corpus_scope(metadatas: Iterable[dict[str, Any]]) -> CorpusScope:
+def consulted_documents(metadatas: Iterable[dict[str, Any]]) -> ConsultedDocuments:
     """The scope of a collection, from the metadata of all its chunks."""
     docs: dict[DocType, dict[str, dict[str, Any]]] = {t: {} for t in _LABELS}
     for metadata in metadatas:
@@ -81,12 +82,12 @@ def corpus_scope(metadatas: Iterable[dict[str, Any]]) -> CorpusScope:
         docs.setdefault(doc_type, {}).setdefault(doc_key(metadata), metadata)
     sources = [_source_scope(t, list(docs[t].values())) for t in _LABELS if docs[t]]
     absent = [_LABELS[t][1] for t in _LABELS if not docs[t]] + list(NOT_INGESTED)
-    return CorpusScope(sources=sources, absent=absent)
+    return ConsultedDocuments(sources=sources, absent=absent)
 
 
-def load_corpus_scope(vectorstore: Chroma) -> CorpusScope:
+def load_consulted_documents(vectorstore: Chroma) -> ConsultedDocuments:
     """The scope of the live collection (reads every chunk's metadata)."""
-    return corpus_scope(vectorstore.get(include=["metadatas"])["metadatas"])
+    return consulted_documents(vectorstore.get(include=["metadatas"])["metadatas"])
 
 
 def _source_scope(doc_type: DocType, docs: list[dict[str, Any]]) -> SourceScope:
