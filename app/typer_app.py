@@ -854,6 +854,41 @@ def resolve_proxies_command() -> None:
 
 @safe_clt
 @typer_app.command()
+def review_queue_command() -> None:
+    """Beta review (#108): verdicts nobody reviewed, and reviewed ones regenerated since."""
+    from app.db_model.retrievers.verdict_per_law.verdict_review_retriever import retrieve_reviewed_verdicts  # noqa: E501
+    from app.db_model.retrievers.verdict_per_law.verdict_review_retriever import retrieve_unreviewed_verdicts  # noqa: E501
+    _create_missing_tables()
+    with Session(engine) as session:
+        for dossier, stored in retrieve_unreviewed_verdicts(session):
+            typer.echo(f"{dossier.number}\tunreviewed\t{stored.generated_at:%Y-%m-%d}\t"
+                       f"{dossier.title[:70]}")
+        for dossier, stored, review in retrieve_reviewed_verdicts(session):
+            state = (review.decision.name if review.verdict_generated_at == stored.generated_at
+                     else "regenerated since review")
+            typer.echo(f"{dossier.number}\t{state}\t{review.reviewer}\t{dossier.title[:70]}")
+
+
+@safe_clt
+@typer_app.command()
+def export_verdict_command(
+    number: str = typer.Argument(..., help="Dossier number"),
+    out: Path = typer.Argument(..., help="JSON file to edit, then pass to review-verdict --edited"),
+) -> None:
+    """Beta review (#108): write a dossier's stored verdict as JSON, for a reviewer to edit."""
+    from app.db_model.retrievers.verdict_per_law.verdict_review_retriever import retrieve_dossier_verdict_by_number  # noqa: E501
+    _create_missing_tables()
+    with Session(engine) as session:
+        found = retrieve_dossier_verdict_by_number(session, number)
+    if found is None:
+        typer.echo(f"no verdict for {number}")
+        return
+    out.write_text(json.dumps(json.loads(found[1].result_json), indent=1, ensure_ascii=False))
+    typer.echo(f"verdict of {number} -> {out}")
+
+
+@safe_clt
+@typer_app.command()
 def monthly_scrape_command(
     trigger: RunTrigger = typer.Option(RunTrigger.MONTHLY,
                                        help="'manual' for a big event between monthly runs"),
@@ -880,6 +915,39 @@ def monthly_scrape_command(
         report = monthly_scrape(session)
         record_stage(session, run, started_at, scrape_details(report))
         typer.echo(format_report(report))
+
+
+@safe_clt
+@typer_app.command()
+def review_verdict_command(
+    number: str = typer.Argument(..., help="Dossier number"),
+    decision: str = typer.Argument(..., help="Approved or Rejected"),
+    reviewer: str = typer.Option(..., help="darius or amaury"),
+    topic: list[str] = typer.Option(None, help="BetaTopic name, repeatable: AffordableSupply, "
+                                               "BuildingLand, RentersAndBuyers, "
+                                               "ConstructionCrisis"),
+    edited: Path = typer.Option(None, help="Edited verdict JSON (from export-verdict-command)"),
+    note: str = typer.Option("", help="Kept with the review"),
+) -> None:
+    """
+    Beta review (#108): approve or reject a dossier's verdict, optionally with an edit. Only
+    approved verdicts whose review matches the stored verdict are published.
+    """
+    from app.domain_model import BetaTopic
+    from app.domain_model import ReviewDecision
+    from app.methodo.verdict_per_law.analyzer import LawVerdict
+    from app.methodo.verdict_review import review_law_verdict
+    try:
+        chosen = ReviewDecision[decision]
+        topics = [BetaTopic[name] for name in topic or []]
+    except KeyError as e:
+        raise typer.BadParameter(f"unknown name {e}") from e
+    edit = LawVerdict.model_validate_json(edited.read_text()) if edited else None
+    _create_missing_tables()
+    with Session(engine) as session:
+        review = review_law_verdict(session, number, chosen, reviewer, topics, edit, note)
+    typer.echo(f"{number}: {review.decision.name} by {review.reviewer}"
+               f"{' (edited)' if edit else ''}, topics: {review.topics or 'none'}")
 
 
 @safe_clt
@@ -1041,105 +1109,6 @@ def record_publish_command(
 
 @safe_clt
 @typer_app.command()
-def register_manual_upload_command(
-    file: Path = typer.Argument(..., help="PDF placed in data/downloads/manual/"),
-    url: str = typer.Argument(..., help="The document's chd.lu URL, as in the report"),
-    reason: str = typer.Option(..., help="Why by hand, e.g. '404 on chd.lu'"),
-    uploaded_by: str = typer.Option(..., help="Who supplied the file"),
-) -> None:
-    """
-    Use a PDF supplied by hand for a document chd.lu failed to serve (#104). Recorded in
-    `manual_upload` (who, why, URL, sha256) and shown publicly as provided manually.
-    """
-    from app.db_model.inserters.manual_upload_inserters import insert_manual_upload
-    from app.db_model.tables.dossier_page import DossierDocument
-    from app.db_model.tables.resource import Resource
-    from app.methodo.monthly_scrape import MANUAL_DIR
-    from app.methodo.monthly_scrape import check_pdf
-    from app.methodo.monthly_scrape import manual_upload_record
-
-    _create_missing_tables()
-    with Session(engine) as session:
-        known = {*session.exec(select(DossierDocument.url)).all(),
-                 *session.exec(select(Resource.url)).all()}
-        upload = insert_manual_upload(session, manual_upload_record(
-            file, url, reason=reason, uploaded_by=uploaded_by, known_urls=known,
-            manual_dir=MANUAL_DIR))
-    suspicions = check_pdf(file)
-    typer.echo(f"Registered {upload.file} (sha256 {upload.sha256[:12]}) for {url}; "
-               f"check: {[s.value for s in suspicions] or 'ok'}")
-
-
-@safe_clt
-@typer_app.command()
-def review_queue_command() -> None:
-    """Beta review (#108): verdicts nobody reviewed, and reviewed ones regenerated since."""
-    from app.db_model.retrievers.verdict_per_law.verdict_review_retriever import retrieve_reviewed_verdicts  # noqa: E501
-    from app.db_model.retrievers.verdict_per_law.verdict_review_retriever import retrieve_unreviewed_verdicts  # noqa: E501
-    _create_missing_tables()
-    with Session(engine) as session:
-        for dossier, stored in retrieve_unreviewed_verdicts(session):
-            typer.echo(f"{dossier.number}\tunreviewed\t{stored.generated_at:%Y-%m-%d}\t"
-                       f"{dossier.title[:70]}")
-        for dossier, stored, review in retrieve_reviewed_verdicts(session):
-            state = (review.decision.name if review.verdict_generated_at == stored.generated_at
-                     else "regenerated since review")
-            typer.echo(f"{dossier.number}\t{state}\t{review.reviewer}\t{dossier.title[:70]}")
-
-
-@safe_clt
-@typer_app.command()
-def export_verdict_command(
-    number: str = typer.Argument(..., help="Dossier number"),
-    out: Path = typer.Argument(..., help="JSON file to edit, then pass to review-verdict --edited"),
-) -> None:
-    """Beta review (#108): write a dossier's stored verdict as JSON, for a reviewer to edit."""
-    from app.db_model.retrievers.verdict_per_law.verdict_review_retriever import retrieve_dossier_verdict_by_number  # noqa: E501
-    _create_missing_tables()
-    with Session(engine) as session:
-        found = retrieve_dossier_verdict_by_number(session, number)
-    if found is None:
-        typer.echo(f"no verdict for {number}")
-        return
-    out.write_text(json.dumps(json.loads(found[1].result_json), indent=1, ensure_ascii=False))
-    typer.echo(f"verdict of {number} -> {out}")
-
-
-@safe_clt
-@typer_app.command()
-def review_verdict_command(
-    number: str = typer.Argument(..., help="Dossier number"),
-    decision: str = typer.Argument(..., help="Approved or Rejected"),
-    reviewer: str = typer.Option(..., help="darius or amaury"),
-    topic: list[str] = typer.Option(None, help="BetaTopic name, repeatable: AffordableSupply, "
-                                               "BuildingLand, RentersAndBuyers, "
-                                               "ConstructionCrisis"),
-    edited: Path = typer.Option(None, help="Edited verdict JSON (from export-verdict-command)"),
-    note: str = typer.Option("", help="Kept with the review"),
-) -> None:
-    """
-    Beta review (#108): approve or reject a dossier's verdict, optionally with an edit. Only
-    approved verdicts whose review matches the stored verdict are published.
-    """
-    from app.domain_model import BetaTopic
-    from app.domain_model import ReviewDecision
-    from app.methodo.verdict_per_law.analyzer import LawVerdict
-    from app.methodo.verdict_review import review_law_verdict
-    try:
-        chosen = ReviewDecision[decision]
-        topics = [BetaTopic[name] for name in topic or []]
-    except KeyError as e:
-        raise typer.BadParameter(f"unknown name {e}") from e
-    edit = LawVerdict.model_validate_json(edited.read_text()) if edited else None
-    _create_missing_tables()
-    with Session(engine) as session:
-        review = review_law_verdict(session, number, chosen, reviewer, topics, edit, note)
-    typer.echo(f"{number}: {review.decision.name} by {review.reviewer}"
-               f"{' (edited)' if edit else ''}, topics: {review.topics or 'none'}")
-
-
-@safe_clt
-@typer_app.command()
 def invite_tester_command(email: str = typer.Argument(..., help="Tester's email")) -> None:
     """
     Beta (#108), on the server: create a tester (or reset their password) and print the
@@ -1173,6 +1142,37 @@ def list_feedback_command() -> None:
         for f in retrieve_verdict_feedback(session):
             typer.echo(f"{f.created_at:%Y-%m-%d}\t{f.dossier_number}\t{f.kind.name}\t"
                        f"{f.tester}\t{f.text}")
+
+
+@safe_clt
+@typer_app.command()
+def register_manual_upload_command(
+    file: Path = typer.Argument(..., help="PDF placed in data/downloads/manual/"),
+    url: str = typer.Argument(..., help="The document's chd.lu URL, as in the report"),
+    reason: str = typer.Option(..., help="Why by hand, e.g. '404 on chd.lu'"),
+    uploaded_by: str = typer.Option(..., help="Who supplied the file"),
+) -> None:
+    """
+    Use a PDF supplied by hand for a document chd.lu failed to serve (#104). Recorded in
+    `manual_upload` (who, why, URL, sha256) and shown publicly as provided manually.
+    """
+    from app.db_model.inserters.manual_upload_inserters import insert_manual_upload
+    from app.db_model.tables.dossier_page import DossierDocument
+    from app.db_model.tables.resource import Resource
+    from app.methodo.monthly_scrape import MANUAL_DIR
+    from app.methodo.monthly_scrape import check_pdf
+    from app.methodo.monthly_scrape import manual_upload_record
+
+    _create_missing_tables()
+    with Session(engine) as session:
+        known = {*session.exec(select(DossierDocument.url)).all(),
+                 *session.exec(select(Resource.url)).all()}
+        upload = insert_manual_upload(session, manual_upload_record(
+            file, url, reason=reason, uploaded_by=uploaded_by, known_urls=known,
+            manual_dir=MANUAL_DIR))
+    suspicions = check_pdf(file)
+    typer.echo(f"Registered {upload.file} (sha256 {upload.sha256[:12]}) for {url}; "
+               f"check: {[s.value for s in suspicions] or 'ok'}")
 
 
 if __name__ == '__main__':
