@@ -32,6 +32,7 @@ Write PR descriptions, issue bodies and resolution comments in ASD-STE100 Simpli
 - PR sections: Why, What it adds, How to run it, Results, For Amaury / For Darius. Put the merge order first when PRs are stacked.
 - Use tables for before/after numbers and for command lists.
 - Commit messages stay short; this rule is for text that people read on GitHub.
+- Merge status: say "ready to merge" only when every GitHub check on the PR's latest commit is green (`gh pr checks <n>`). With no conflicts but checks pending, say "mergeable, CI pending". Local tests do not replace CI.
 
 ## Read when relevant
 
