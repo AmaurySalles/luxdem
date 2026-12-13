@@ -122,7 +122,7 @@ def group_by_document(hits: list[Document], n_docs: int,
     The first `n_docs` distinct documents of ranked `hits`, each with its best passages.
 
     Purpose: one long law can't fill every slot (#100). Used by `retrieve_documents` (one
-    doc type) and by citizen answers over the hybrid ranking of the whole corpus (#137).
+    doc type) and by citizen answers over the hybrid ranking of all documents consulted (#137).
     """
     docs: dict[str, DocEvidence] = {}
     for hit in hits:
@@ -164,6 +164,25 @@ def find_citations(text: str) -> list[str]:
 def split_sentences(text: str) -> list[str]:
     """Sentences of `text`, split after `.`, `!`, `?` or a citation's `]`."""
     return [s for s in _SENTENCE_END.split(text) if s.strip()]
+
+
+def split_citations(text: str) -> list[str | list[str]]:
+    """
+    `text` cut into plain strings and citation groups (the ids of one `[id; id]`), in order.
+
+    Purpose: the beta site renders each group as links to its verbatim passages (#108).
+    """
+    parts: list[str | list[str]] = []
+    position = 0
+    for match in _CITATION.finditer(text):
+        ids = [part.strip() for part in re.split(r"[;,]", match.group(1)) if "#" in part]
+        if text[position:match.start()]:
+            parts.append(text[position:match.start()])
+        parts.append(ids)
+        position = match.end()
+    if text[position:]:
+        parts.append(text[position:])
+    return parts
 
 
 def find_overcited_sentences(text: str, max_ids: int = MAX_IDS_PER_SENTENCE) -> list[str]:

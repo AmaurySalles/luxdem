@@ -42,3 +42,9 @@ chroma:
   # Store under data/: the re-embedded arctic store (#32). Never reuse a collection across models.
   directory: embeddings_v2
   collection: docs
+
+beta:
+  enabled: false  # beta server: invite login, beta pages only, noindex (#108)
+  bundle_dir: null  # published bundle under data/ (#107); null = live collection
+  coalition_url: null  # official PDF of the coalition agreement, linked from citations
+  secure_cookie: false  # true behind HTTPS

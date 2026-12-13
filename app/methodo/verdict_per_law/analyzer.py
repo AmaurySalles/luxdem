@@ -65,6 +65,23 @@ class LawVerdict(CitedVerdict):
     enacted_summary: str = ""  # empty while the text is neither voted nor published
     key_changes: list[KeyChange] = []
 
+    def claim_texts(self) -> list[str]:
+        """
+        Every text field that may cite passages.
+
+        Purpose: the beta site shows the passages these cite (#108); a reviewer's edit may only
+        cite passages the verdict saw.
+        """
+        return [self.analysis_text, self.conclusion, *self.coalition_commitments,
+                *self.gaps_identified, *(f.finding for f in self.onh_findings),
+                self.onh_conclusion, self.intent_summary, self.enacted_summary,
+                *(c.explanation for c in self.key_changes)]
+
+    def cited_passages(self) -> list[Passage]:
+        """The passages the verdict cites, in the order it saw them."""
+        cited = {pid for text in self.claim_texts() for pid in find_citations(text)}
+        return [p for p in self.passages if p.id in cited]
+
 
 # Bumped with each change to the per-law prompt, so stored verdicts are regenerated
 # 5: enacted text of published laws (#112); 6: intent vs enacted, CHD documents (#86, #87)

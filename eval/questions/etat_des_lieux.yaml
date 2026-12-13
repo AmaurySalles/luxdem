@@ -38,10 +38,10 @@ parts:
     query: >-
       La Chambre a-t-elle déjà discuté de renverser la présomption de bon état en faveur du
       locataire ?
-    # No initiative reverses the presumption: the answer must say the corpus has none
+    # No initiative reverses the presumption: the answer must say the documents consulted have none
     abstain: true
     expected:
-      # In the corpus since #141, but no 7642 passage discusses reversing the presumption
+      # Consulted since #141, but no 7642 passage discusses reversing the presumption
       # (searched "présom"/"présum": only capital investi and bail verbal). Quote or drop: Darius
       - source: dossier/7642
         quote: null

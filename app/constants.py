@@ -34,3 +34,13 @@ FEEDBACK_URL = 'https://ecosia.com'
 DOCUMENTATION_URL = 'https://ecosia.com'
 
 
+
+"""
+BETA SITE (#108), from config `beta`
+"""
+_beta = getattr(SETTINGS, "beta", None)
+BETA_ENABLED = bool(getattr(_beta, "enabled", False))
+_bundle = getattr(_beta, "bundle_dir", None)
+BETA_BUNDLE_DIR = DATA_DIR / str(_bundle) if _bundle else None
+COALITION_URL = getattr(_beta, "coalition_url", None)
+BETA_SECURE_COOKIE = bool(getattr(_beta, "secure_cookie", False))
