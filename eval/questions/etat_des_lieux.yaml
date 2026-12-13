@@ -20,18 +20,16 @@ parts:
         quote: >-
           Lorsque à la fin du bail, l'état des lieux de sortie est conforme à l'état des lieux
           d'entrée, sauf usure et vétusté normale, et que le bailleur n'a pas de revendication
-      # Quotes copied from the Legilux consolidation XML (docs/research/legilux-consolidated-laws.md
-      # on branch research/legilux-consolidated-laws). Legilux uses ’, CHD PDFs ' (8535 above).
+      # Quotes checked against the parsed Legilux consolidations (#140). Legilux uses ’ in the
+      # 2006 law, ' in the Code civil; CHD PDFs ' (8535 above).
       - source: consolidated_law/loi-2006-09-21-bail  # art. 5 (2), consolidation 2026-10-02
         quote: >-
           un constat écrit et contradictoire des lieux doit être signé au plus tard le jour de
           l’entrée en jouissance des lieux par le locataire
-        due: "#140"
       - source: consolidated_law/code-civil  # art. 1731, consolidation 2026-12-01
         quote: >-
           S'il n'a pas été fait d'état des lieux, le preneur est présumé les avoir reçus en bon
           état de réparations locatives
-        due: "#140"
       - source: law/7642  # loi du 23 juillet 2024, art. 5 (2bis)
         quote: null
         due: "#141"
