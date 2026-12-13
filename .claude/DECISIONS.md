@@ -4,6 +4,12 @@ Living record of architectural and operational choices for this project. Each en
 
 ---
 
+## 2026-12 — Audit trail of monthly runs: stages as typed JSON, reviews from `verdict_review`
+
+**Issue**: [#106](https://github.com/AmaurySalles/luxdem/issues/106). `batch_run` (opened by `monthly-scrape-command`), `batch_stage` (one row per stage, details as `ScrapeDetails`/`RunDetails`/`PublishDetails` JSON; a scrape re-check adds a row, the latest counts), `run_output` (summaries and verdicts a run wrote: a link table, since those rows are replaced in place). Reviews are `verdict_review` (#108), not a second table; manual uploads belong to a run by time. `run-report-command` writes `data/runs/<yyyy-mm>.md` and a public extract that labels manual sources without who or why.
+
+---
+
 ## 2026-12 — Monthly scrape: re-read every dossier page, check before the run
 
 **Issue**: [#104](https://github.com/AmaurySalles/luxdem/issues/104), closing #89. `monthly-scrape-command` finds new dossiers, re-reads every dossier page (refreshes `dossier_document`), lists new ONH PDFs by file name (stored ONH URLs are local, so `scrape-onh-command` would duplicate them), then downloads into `data/downloads/chd/` and checks (not PDF, 0 pages, no text layer) every in-scope doc without a parse cache entry. A manual upload (`data/downloads/manual/`, `manual_upload` row: who, why, URL, sha256) replaces the download in the report and in `embed-chd-documents-command`. Downloads skip `parsing/download.py`: editing `parsing/` invalidates the parse cache.

@@ -3,6 +3,9 @@ from app.db_model.tables.actor import ActorAlias
 from app.db_model.tables.actor import Affiliation
 from app.db_model.tables.actor import DocumentIssuer
 from app.db_model.tables.actor import DossierRole
+from app.db_model.tables.batch_run import BatchRun
+from app.db_model.tables.batch_run import BatchStage
+from app.db_model.tables.batch_run import RunOutput
 from app.db_model.tables.chd_opendata import Ballot
 from app.db_model.tables.chd_opendata import BallotDossier
 from app.db_model.tables.chd_opendata import CommissionMembership
@@ -41,6 +44,9 @@ __all__ = [
     'DocumentIssuer',
     'DossierRole',
     'Ballot',
+    'BatchRun',
+    'BatchStage',
+    'RunOutput',
     'BallotDossier',
     'CoalitionStatement',
     'CoalitionTopic',

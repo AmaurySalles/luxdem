@@ -18,6 +18,7 @@ from sqlmodel import Session
 from sqlmodel import SQLModel
 from sqlmodel import select
 
+from app.domain_model.batch_run import RunTrigger
 from app.methodo.scraper import BASE_URL, scrape_chd_lu_for_dossiers, scrape_dossier
 from app.methodo.main_pipeline import dossier_pipeline, OLLAMA_EMBEDDING_MODEL
 from app.constants import DATA_DIR
@@ -909,18 +910,32 @@ def export_verdict_command(
 
 @safe_clt
 @typer_app.command()
-def monthly_scrape_command() -> None:
+def monthly_scrape_command(
+    trigger: RunTrigger = typer.Option(RunTrigger.MONTHLY,
+                                       help="'manual' for a big event between monthly runs"),
+) -> None:
     """
     Stage 1 of the monthly flow (#104): new dossiers, every dossier page re-read, new ONH
     reports, then download and check every document the run will parse. Stop 1: fix what
-    the report lists, by hand if need be, before monthly-run.
+    the report lists, by hand if need be, before monthly-run. Opens a run in the audit
+    trail (#106).
     """
+    from datetime import datetime
+    from datetime import timezone
+
     from app.methodo.monthly_scrape import format_report
     from app.methodo.monthly_scrape import monthly_scrape
+    from app.methodo.run_audit import open_run
+    from app.methodo.run_audit import record_stage
+    from app.methodo.run_audit import scrape_details
 
     _create_missing_tables()
     with Session(engine) as session:
-        typer.echo(format_report(monthly_scrape(session)))
+        started_at = datetime.now(timezone.utc)
+        run = open_run(session, trigger, started_at)
+        report = monthly_scrape(session)
+        record_stage(session, run, started_at, scrape_details(report))
+        typer.echo(format_report(report))
 
 
 @safe_clt
@@ -959,13 +974,49 @@ def review_verdict_command(
 @safe_clt
 @typer_app.command()
 def monthly_scrape_report_command() -> None:
-    """Re-check the documents the run will parse, without scraping (after manual uploads)."""
+    """
+    Re-check the documents the run will parse, without scraping (after manual uploads).
+    Recorded in the run's audit trail (#106).
+    """
+    from datetime import datetime
+    from datetime import timezone
+
     from app.methodo.monthly_scrape import check_pending_documents
     from app.methodo.monthly_scrape import format_check
+    from app.methodo.run_audit import latest_run
+    from app.methodo.run_audit import recheck_details
+    from app.methodo.run_audit import record_stage
 
     _create_missing_tables()
     with Session(engine) as session:
-        typer.echo(format_check(check_pending_documents(session)))
+        started_at = datetime.now(timezone.utc)
+        run = latest_run(session)
+        check = check_pending_documents(session)
+        record_stage(session, run, started_at, recheck_details(session, run, check))
+        typer.echo(format_check(check))
+
+
+@safe_clt
+@typer_app.command()
+def run_report_command(
+    run_id: int = typer.Option(None, help="Batch run id (default: the latest run)"),
+) -> None:
+    """
+    Write a run's Markdown report and public changelog extract to data/runs/ from the audit
+    trail (#106).
+    """
+    from app.db_model.tables.batch_run import BatchRun
+    from app.methodo.run_audit import latest_run
+    from app.methodo.run_audit import load_run
+    from app.methodo.run_audit import write_run_report
+
+    _create_missing_tables()
+    with Session(engine) as session:
+        run = session.get(BatchRun, run_id) if run_id is not None else latest_run(session)
+        if run is None:
+            raise typer.BadParameter(f"no batch run {run_id}")
+        path = write_run_report(load_run(session, run))
+    typer.echo(f"Report: {path}")
 
 
 @safe_clt
