@@ -276,6 +276,8 @@ def score_questions_command(
     depth: int = typer.Option(100, help="Chunks searched per question part"),
     search: SearchMode = typer.Option(SearchMode.HYBRID, help="Retrieval to score"),
     host: str = typer.Option(MAC_OLLAMA, help="Ollama that embeds the queries"),
+    bundle: Path = typer.Option(None, help="Score a beta bundle (#107), opened read-only, "
+                                           "instead of the live collection"),
     out: Path = typer.Option(DATA_DIR / "question_eval_report.json", help="Report to write"),
 ) -> None:
     """
@@ -288,9 +290,16 @@ def score_questions_command(
     from app.methodo.evidence import KeywordIndex
     from app.methodo.question_eval import load_questions
     from app.methodo.question_eval import score_questions
-    vectorstore = get_create_chroma_vectorstore(OLLAMA_EMBEDDING_MODEL, host=host)
-    retriever = (HybridRetriever(vectorstore, KeywordIndex.from_vectorstore(vectorstore))
-                 if search is SearchMode.HYBRID else vectorstore)
+    if bundle:
+        from app.methodo.beta_bundle import open_bundle_search
+        from app.methodo.ollama import get_ollama_embeddings
+        retriever = open_bundle_search(bundle, get_ollama_embeddings(host=host))
+        if search is SearchMode.DENSE:
+            retriever = retriever.vectorstore
+    else:
+        vectorstore = get_create_chroma_vectorstore(OLLAMA_EMBEDDING_MODEL, host=host)
+        retriever = (HybridRetriever(vectorstore, KeywordIndex.from_vectorstore(vectorstore))
+                     if search is SearchMode.HYBRID else vectorstore)
     summary = json.dumps(score_questions(retriever, load_questions(), depth).summary(k),
                          indent=1, ensure_ascii=False)
     out.write_text(summary)
@@ -339,6 +348,24 @@ def answer_question_command(
 
 @safe_clt
 @typer_app.command()
+def build_beta_bundle_command(
+    db_dump: Path = typer.Argument(..., help="pg_dump -Fc of the published tables"),
+    out: Path = typer.Argument(..., help="New bundle directory, e.g. data/beta_bundles/<ts>"),
+) -> None:
+    """
+    Beta server (#107): copy the Chroma store and `db_dump` into a new bundle, build its
+    keyword index and manifest. The first step of `publish` (#105), on the laptop.
+    """
+    from dataclasses import asdict
+    from app.constants import CHROMA_COLLECTION, CHROMA_DIR
+    from app.methodo.beta_bundle import build_bundle
+    manifest = build_bundle(CHROMA_DIR, CHROMA_COLLECTION, out, db_dump)
+    typer.echo(json.dumps({k: v for k, v in asdict(manifest).items() if k != "files"}))
+    typer.echo(f"BUNDLE BUILT: {out} ({len(manifest.files)} files)")
+
+
+@safe_clt
+@typer_app.command()
 def score_answers_command(
     out: Path = typer.Option(DATA_DIR / "answer_eval_report.json", help="Report to write"),
 ) -> None:
@@ -364,6 +391,26 @@ def score_answers_command(
     summary = json.dumps(report, indent=1, ensure_ascii=False)
     out.write_text(summary)
     typer.echo(summary)
+
+
+@safe_clt
+@typer_app.command()
+def verify_beta_bundle_command(
+    bundle: Path = typer.Argument(..., help="Bundle directory to check"),
+) -> None:
+    """
+    Beta server (#107): check a received bundle against its manifest before activating it.
+    Prints BUNDLE OK or BUNDLE BAD (safe_clt swallows exit codes).
+    """
+    from app.methodo.beta_bundle import BundleError
+    from app.methodo.beta_bundle import verify_bundle
+    try:
+        manifest = verify_bundle(bundle)
+    except BundleError as e:
+        typer.echo(f"BUNDLE BAD: {e}")
+        return
+    typer.echo(f"BUNDLE OK: {manifest.chunk_count} chunks, {manifest.embedding_model} "
+               f"{manifest.model_digest}")
 
 
 @safe_clt

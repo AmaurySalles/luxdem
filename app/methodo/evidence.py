@@ -184,27 +184,61 @@ class Chunk:
 
 class KeywordIndex:
     """
-    BM25 keyword search over chunk texts, in an in-memory SQLite FTS5 table.
+    BM25 keyword search over chunk texts, in a SQLite FTS5 table.
 
     Purpose: the lexical half of `HybridRetriever` (#139). Dense search misses exact legal
-    terms: "état des lieux" as a question ranked 8535 at 70 (#136).
+    terms: "état des lieux" as a question ranked 8535 at 70 (#136). The beta server opens a
+    file built once at publish (#107) instead of rebuilding it at startup (72 s).
 
     NOTE: accents are folded ("etat" finds "état"); words are not stemmed.
     """
 
-    def __init__(self, chunks: Iterable[Chunk]) -> None:
-        self._db = sqlite3.connect(":memory:", check_same_thread=False)
-        self._db.execute("CREATE VIRTUAL TABLE chunks USING fts5(id UNINDEXED, text, "
-                         "metadata UNINDEXED, tokenize='unicode61 remove_diacritics 2')")
-        self._db.executemany("INSERT INTO chunks VALUES (?, ?, ?)",
-                             ((c.id, c.text, json.dumps(c.metadata)) for c in chunks))
+    def __init__(self, db: sqlite3.Connection) -> None:
+        self._db = db
 
     @classmethod
-    def from_vectorstore(cls, vectorstore: Chroma) -> "KeywordIndex":
+    def build(cls, chunks: Iterable[Chunk], path: Path | None = None) -> "KeywordIndex":
+        """
+        Index `chunks` in memory, or into a new file at `path` (replacing any existing one).
+
+        Purpose: in memory for the laptop's harness (#139); into a file shipped in the beta
+        bundle (#107), which the server reopens with `open`.
+        """
+        if path is None:
+            return cls(cls._fill(sqlite3.connect(":memory:", check_same_thread=False), chunks))
+        partial = path.with_name(f"{path.name}.partial")
+        partial.unlink(missing_ok=True)
+        cls._fill(sqlite3.connect(partial), chunks).close()
+        partial.replace(path)  # a crash mid-build never leaves a half index at `path`
+        return cls.open(path)
+
+    @classmethod
+    def open(cls, path: Path) -> "KeywordIndex":
+        """The index built at `path` by `build`, read-only."""
+        if not path.is_file():
+            raise FileNotFoundError(f"no keyword index at {path}")
+        return cls(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True,
+                                   check_same_thread=False))
+
+    @classmethod
+    def from_vectorstore(cls, vectorstore: Chroma, path: Path | None = None) -> "KeywordIndex":
         """Index every chunk of the collection (~110k chunks: about a minute)."""
         got = vectorstore.get(include=["documents", "metadatas"])
-        return cls(Chunk(i, t, m) for i, t, m in
-                   zip(got["ids"], got["documents"], got["metadatas"]))
+        return cls.build((Chunk(i, t, m) for i, t, m in
+                          zip(got["ids"], got["documents"], got["metadatas"])), path)
+
+    @staticmethod
+    def _fill(db: sqlite3.Connection, chunks: Iterable[Chunk]) -> sqlite3.Connection:
+        db.execute("CREATE VIRTUAL TABLE chunks USING fts5(id UNINDEXED, text, "
+                   "metadata UNINDEXED, tokenize='unicode61 remove_diacritics 2')")
+        db.executemany("INSERT INTO chunks VALUES (?, ?, ?)",
+                       ((c.id, c.text, json.dumps(c.metadata)) for c in chunks))
+        db.commit()
+        return db
+
+    def chunk_count(self) -> int:
+        """Chunks indexed: checked against the collection's count when a bundle is verified."""
+        return self._db.execute("SELECT count(*) FROM chunks").fetchone()[0]
 
     def search(self, query: str, k: int) -> list[Chunk]:
         """The `k` chunks with the best BM25 score for any word of `query`."""
