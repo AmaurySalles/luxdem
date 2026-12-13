@@ -4,6 +4,12 @@ Living record of architectural and operational choices for this project. Each en
 
 ---
 
+## 2026-12 — Monthly scrape: re-read every dossier page, check before the run
+
+**Issue**: [#104](https://github.com/AmaurySalles/luxdem/issues/104), closing #89. `monthly-scrape-command` finds new dossiers, re-reads every dossier page (refreshes `dossier_document`), lists new ONH PDFs by file name (stored ONH URLs are local, so `scrape-onh-command` would duplicate them), then downloads into `data/downloads/chd/` and checks (not PDF, 0 pages, no text layer) every in-scope doc without a parse cache entry. A manual upload (`data/downloads/manual/`, `manual_upload` row: who, why, URL, sha256) replaces the download in the report and in `embed-chd-documents-command`. Downloads skip `parsing/download.py`: editing `parsing/` invalidates the parse cache.
+
+---
+
 ## 2026-12 — Citizen answers: keyword sub-questions, hybrid search, uncited sentences dropped
 
 **Decision** ([#137](https://github.com/AmaurySalles/luxdem/issues/137)): the model splits a question into sub-questions with French legal keywords; each is searched hybrid over the whole corpus (not per `DocType`: the harness scores that ranking), grouped 6 docs × 3 passages. Sentences without a known citation are dropped, not flagged; a part left empty gets « Aucune trace dans le corpus. ». `question_answer` stores model, digest, prompt version and passages.
