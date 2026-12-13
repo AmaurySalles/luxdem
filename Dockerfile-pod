@@ -8,6 +8,31 @@
 ###########################################################################
 FROM ollama/ollama:0.40.13 AS ollama
 
+###########
+# BUILDER #
+###########
+# As in the app image: some requirements compile from source
+FROM python:3.13-slim AS builder
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    cmake \
+    python3-dev \
+    libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python3 -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# torch from PyPI is the CUDA build on Linux; the app image takes the CPU one instead.
+# The pins of requirements.txt keep the pod's chunks equal to the laptop's (#71).
+COPY requirements.txt /tmp/requirements.txt
+RUN python3 -m pip install --no-cache-dir --upgrade pip && \
+    python3 -m pip install --no-cache-dir -r /tmp/requirements.txt
+
+#########
+# FINAL #
+#########
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -35,12 +60,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY --from=ollama /usr/bin/ollama /usr/bin/ollama
 COPY --from=ollama /usr/lib/ollama /usr/lib/ollama
-
-# torch from PyPI is the CUDA build on Linux; the app image takes the CPU one instead.
-# The pins of requirements.txt keep the pod's chunks equal to the laptop's (#71).
-COPY requirements.txt /tmp/requirements.txt
-RUN python3 -m pip install --no-cache-dir --upgrade pip && \
-    python3 -m pip install --no-cache-dir -r /tmp/requirements.txt
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
 
 # Docling models at build time, so the first parse does not download them
 RUN python3 -c "from docling.document_converter import DocumentConverter; DocumentConverter()"

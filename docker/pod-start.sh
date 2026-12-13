@@ -11,7 +11,7 @@ if [ -n "${PUBLIC_KEY:-}" ]; then
 fi
 
 # ssh sessions don't inherit the image's ENV: the parse and `ollama pull` need these
-env | grep -E '^(TORCHDYNAMO_DISABLE|NVIDIA_|OLLAMA_|PYTHON)' > /etc/environment
+env | grep -E '^(PATH|TORCHDYNAMO_DISABLE|NVIDIA_|OLLAMA_|PYTHON)' > /etc/environment
 
 ssh-keygen -A
 /usr/sbin/sshd -o PasswordAuthentication=no -o PermitRootLogin=prohibit-password
