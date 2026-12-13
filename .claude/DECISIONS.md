@@ -10,9 +10,21 @@ Living record of architectural and operational choices for this project. Each en
 
 ---
 
+## 2026-12 — Consolidated base laws for citizen questions
+
+**Decision** ([#140](https://github.com/AmaurySalles/luxdem/issues/140)): reverses "skip consolidations" for citizen questions: an amending law can't say what the law says now. `ingest-consolidated-laws-command` embeds the applicable Legilux consolidation (else the `/jo` original) of 14 housing base laws (Code civil: titre VIII only) as `consolidated_law/<key>#<article>`; a new version replaces the old chunks. `akoma_ntoso.py` drops `<del>`, repealed articles and `scl:` metadata, and keeps `2ter`/`175-1` anchors.
+
+---
+
+## 2026-12 — Documents consulted with every no-evidence answer
+
+**Decision** ([#138](https://github.com/AmaurySalles/luxdem/issues/138)): `consulted_documents` counts docs per doc type (dossier number and date ranges) from Chroma metadata, not the DB, so it follows each ingest; sources not ingested are a fixed list each ingest ticket trims. Given to the answer prompt and appended to every abstaining part.
+
+---
+
 ## 2026-12 — Citizen answers: keyword sub-questions, hybrid search, uncited sentences dropped
 
-**Decision** ([#137](https://github.com/AmaurySalles/luxdem/issues/137)): the model splits a question into sub-questions with French legal keywords; each is searched hybrid over the whole corpus (not per `DocType`: the harness scores that ranking), grouped 6 docs × 3 passages. Sentences without a known citation are dropped, not flagged; a part left empty gets « Aucune trace dans le corpus. ». `question_answer` stores model, digest, prompt version and passages.
+**Decision** ([#137](https://github.com/AmaurySalles/luxdem/issues/137)): the model splits a question into sub-questions with French legal keywords; each is searched hybrid over all documents consulted (not per `DocType`: the harness scores that ranking), grouped 6 docs × 3 passages. Sentences without a known citation are dropped, not flagged; a part left empty gets « Aucune trace dans les documents consultés. ». `question_answer` stores model, digest, prompt version and passages.
 
 ---
 
@@ -58,7 +70,7 @@ The per-law pipeline is unchanged; it was only moved. The topic analysis (`analy
 - **Statements, not chunks**. Most chunks hold several commitments (a rough count on the old store: 474 of 662 hold two or more commitment-like sentences), so one verdict per chunk would blend them.
 - **Scores instead of categories for engagement and verifiability**. Categories were tried on paper first (context / ambition / orientation / commitment) and dropped: the boundaries between them are blurry, and they mixed three different questions (how binding, how checkable, by what means). The two scores and the instrument keep those questions apart. The raw scores are stored and normalised on read, because the model may never use the ends of the scale; the cost is that a normalised score is relative to the Statements extracted so far.
 - **Verifiability and instrument do not filter**. A firm but vague promise is exactly the kind a government is least accountable for; filtering it out would hide it. Both travel with the verdict as context for the reader.
-- **The instrument decides what "no law found" means**. The corpus holds laws only. A promise to be kept by a law that no law acts on is "sans suite"; a promise to be kept by a subsidy, an investment or a study may have been kept by means the corpus does not hold, so it is "non vérifiable". As budgets and règlements are added, more instruments become judgeable without changing the model.
+- **The instrument decides what "no law found" means**. The documents consulted are laws only. A promise to be kept by a law that no law acts on is "sans suite"; a promise to be kept by a subsidy, an investment or a study may have been kept by means the documents consulted do not hold, so it is "non vérifiable". As budgets and règlements are added, more instruments become judgeable without changing the model.
 - **The rules, not the model, settle the factual part of the assessment**. Whether a dossier exists and whether it is published are facts in the database. The model only says which dossiers act on the Statement and, when published ones do, whether they cover all of it. A model answer that contradicts the dossiers it listed gives no assessment (`None`), which is logged and counted, never guessed.
 - **Only a published law delivers**, as the domain model already says. Published means `TextStage.Published` (`methodo/text_stage.py`, shared with the per-law verdict): the dossier's law is linked from Legilux (`dossier_law`), so `ingest-published-laws-command` must have run. The chd.lu status is not used: 280 of 741 dossiers have none (2026-12-08). A dossier with no linked law counts as "en cours" at most.
 - **The 17.11.2023 cut-off**. That is the day the Frieden-Bettel government took office. The agreement is that government's promise, so a bill filed by the previous one is not its action, even when voted later; without the cut-off, the 264 laws filed before that date and published would be credited to a government that did not write them. 405 dossiers are filed since. The known cost: a bill filed earlier and finished by this government is ignored, so a promise delivered that way reads "sans suite". Catching those needs the vote or publication date, which `dossier` does not store (it would come from `dossier_activity`).
@@ -190,7 +202,7 @@ Summaries are written in French, like verdicts (#98): the site and its testers a
 
 **Issues**: [#71](https://github.com/AmaurySalles/luxdem/issues/71), [#77](https://github.com/AmaurySalles/luxdem/issues/77) (decisions), [#80](https://github.com/AmaurySalles/luxdem/issues/80) (implementation)
 
-**Decision**: the full-corpus Docling parse runs on a rented GPU box with no Postgres or Chroma. `export-parse-manifest-command` (laptop) writes `parse_manifest.jsonl`: one `ManifestRow` per ONH doc, dossier and the coalition agreement, holding the file path relative to `data/`, the DB metadata, the parse args and `page_count`. It fails if any PDF is missing. On the box, `python -m app.methodo.parse_worker supervise` fills the parse cache. A supervisor feeds restarting worker subprocesses in two lanes: normal (`--workers`, exit over 10 GB RSS or after 20 docs) and long (1 worker for docs over 250 pages, restarted after every doc). Replies go over a dedicated pipe, not stdout. A SIGKILLed normal-lane doc is retried once in the long lane. Other failures go straight to `failed.jsonl` in the cache dir, which the dry run reports and never reparses. The laptop dry run then hits the cache for every doc. `ParseJob` (`parse_cache.py`) is shared by the migration, the manifest and the worker, so all three compute the same fingerprint.
+**Decision**: the Docling parse of all documents runs on a rented GPU box with no Postgres or Chroma. `export-parse-manifest-command` (laptop) writes `parse_manifest.jsonl`: one `ManifestRow` per ONH doc, dossier and the coalition agreement, holding the file path relative to `data/`, the DB metadata, the parse args and `page_count`. It fails if any PDF is missing. On the box, `python -m app.methodo.parse_worker supervise` fills the parse cache. A supervisor feeds restarting worker subprocesses in two lanes: normal (`--workers`, exit over 10 GB RSS or after 20 docs) and long (1 worker for docs over 250 pages, restarted after every doc). Replies go over a dedicated pipe, not stdout. A SIGKILLed normal-lane doc is retried once in the long lane. Other failures go straight to `failed.jsonl` in the cache dir, which the dry run reports and never reparses. The laptop dry run then hits the cache for every doc. `ParseJob` (`parse_cache.py`) is shared by the migration, the manifest and the worker, so all three compute the same fingerprint.
 
 **Fingerprint**: it now hashes all of `app/methodo/parsing/*.py`, docling-parse and the torch base version (`2.14.1`, pinned). The torch build/device (`+cpu`, `+cu128`) is stored per entry as `parse_env` but not hashed, otherwise the laptop could never hit box-made entries. The dry run prints the entry count per `parse_env`, so a mix is visible.
 
@@ -258,7 +270,7 @@ Summaries are written in French, like verdicts (#98): the site and its testers a
 
 **Why**: 49% of chunks in a diagnosis sample had a table split across multiple chunks. The cause is Docling's `HybridChunker`: when a table doesn't fit its 512-token budget, it falls through to a plain-text splitter with no table awareness. Docling's table recognition itself (`TableFormerMode.ACCURATE`) was already correct — reconfiguring it would have changed nothing. The fix merges split chunks back together post-chunking instead.
 
-**Result**: verified on the 18-doc diagnosis sample (2,333 shredded flags → 0) and the full 35-doc ONH corpus (0 shredded, max chunk 2,355 words). Correction (#51): that is not "well under the 8192-token limit" for nomic-embed-text, which Ollama clamps to 2048 tokens, so such chunks overflow it; the #51 client splits them instead of letting Ollama cut them.
+**Result**: verified on the 18-doc diagnosis sample (2,333 shredded flags → 0) and all 35 ONH docs (0 shredded, max chunk 2,355 words). Correction (#51): that is not "well under the 8192-token limit" for nomic-embed-text, which Ollama clamps to 2048 tokens, so such chunks overflow it; the #51 client splits them instead of letting Ollama cut them.
 
 ---
 

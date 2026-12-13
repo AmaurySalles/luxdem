@@ -1,7 +1,7 @@
 """
 Vector parity between the laptop's Ollama and the rented GPU Ollama, before the bulk embed (#47).
 
-The laptop embeds queries at search time and the GPU box embeds the corpus, so both must give
+The laptop embeds queries at search time and the GPU box embeds the documents, so both must give
 the same vectors. A fixed sample (`eval/embed_parity/parity_sample.json`: German, long, table,
 accented and random post-fix chunks plus the gold-set queries) is embedded one text per request
 on each server, then compared on cosine, `prompt_eval_count`, Ollama version and model digest.
