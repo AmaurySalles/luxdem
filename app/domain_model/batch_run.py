@@ -9,6 +9,8 @@ from datetime import datetime
 from decimal import Decimal
 from enum import Enum
 
+from app.domain_model.beta import ReviewDecision
+
 
 class RunTrigger(str, Enum):
     MONTHLY = "monthly"
@@ -21,16 +23,12 @@ class StageKind(str, Enum):
     PUBLISH = "publish"
 
 
-class ReviewSubject(str, Enum):
+class RunOutputKind(str, Enum):
+    """A row kind a run writes, linked to the run in `run_output`."""
     DOSSIER_SUMMARY = "dossier_summary"
     ONH_SUMMARY = "onh_summary"
     DOSSIER_VERDICT = "dossier_verdict"
     STATEMENT_VERDICT = "statement_verdict"
-
-
-class ReviewDecision(str, Enum):
-    APPROVED = "approved"
-    REJECTED = "rejected"
 
 
 @dataclass(frozen=True)
@@ -126,9 +124,8 @@ class UploadRecord:
 
 @dataclass(frozen=True)
 class ReviewRecord:
-    subject: ReviewSubject
-    subject_id: int
-    label: str  # what was reviewed, for humans: '#8577', 'Statement 4.2.1'
+    """A verdict's review (`verdict_review`, #108), as the run report shows it."""
+    label: str  # what was reviewed, for humans: '#8577'
     decision: ReviewDecision
     reviewer: str
     decided_at: datetime

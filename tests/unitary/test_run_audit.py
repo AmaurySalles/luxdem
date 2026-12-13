@@ -3,10 +3,9 @@ import unittest
 from datetime import datetime
 from decimal import Decimal
 
+from app.domain_model import ReviewDecision
 from app.domain_model.batch_run import PublishDetails
-from app.domain_model.batch_run import ReviewDecision
 from app.domain_model.batch_run import ReviewRecord
-from app.domain_model.batch_run import ReviewSubject
 from app.domain_model.batch_run import RunDetails
 from app.domain_model.batch_run import RunRecord
 from app.domain_model.batch_run import RunTrigger
@@ -30,9 +29,8 @@ RUN = StageRecord(started_at=AT, finished_at=AT, details=RunDetails(
     pod_seconds=3600, pod_cost=Decimal("0.69")))
 PUBLISH = StageRecord(started_at=AT, finished_at=AT, details=PublishDetails(
     published=["2 verdicts", "310 chunks"], backup_location="hetzner:/backups/2027-01"))
-REVIEW = ReviewRecord(subject=ReviewSubject.DOSSIER_VERDICT, subject_id=7, label="#8577",
-                      decision=ReviewDecision.APPROVED, reviewer="Amaury", decided_at=AT,
-                      note="wording of key change 2", edited=True)
+REVIEW = ReviewRecord(label="#8577", decision=ReviewDecision.Approved, reviewer="Amaury",
+                      decided_at=AT, note="wording of key change 2", edited=True)
 
 
 def _run(*stages: StageRecord) -> RunRecord:
