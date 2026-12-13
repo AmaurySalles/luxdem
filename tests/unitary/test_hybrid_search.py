@@ -1,5 +1,7 @@
 """Hybrid keyword + dense search (#139): keyword index, rank fusion, retriever."""
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import MagicMock
 
 from app.methodo.evidence import Chunk
@@ -24,7 +26,7 @@ CHUNKS = [
 
 class KeywordIndexTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.index = KeywordIndex(CHUNKS)
+        self.index = KeywordIndex.build(CHUNKS)
 
     def test_exact_article_number(self) -> None:
         self.assertEqual(["b"], [c.id for c in self.index.search("article 1731", k=10)])
@@ -41,6 +43,29 @@ class KeywordIndexTest(unittest.TestCase):
 
     def test_returns_metadata(self) -> None:
         self.assertEqual("d", self.index.search("garantie", k=1)[0].metadata["number"])
+
+
+class KeywordIndexFileTest(unittest.TestCase):
+    """Built once at publish into a file shipped with the collection (#107)."""
+
+    def test_reopened_file_searches_like_the_built_index(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "keyword_index.sqlite"
+            KeywordIndex.build(CHUNKS, path)
+            reopened = KeywordIndex.open(path)
+            self.assertEqual(["b"], [c.id for c in reopened.search("article 1731", k=10)])
+            self.assertEqual(4, reopened.chunk_count())
+
+    def test_build_replaces_an_existing_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "keyword_index.sqlite"
+            KeywordIndex.build(CHUNKS, path)
+            KeywordIndex.build(CHUNKS[:1], path)
+            self.assertEqual(1, KeywordIndex.open(path).chunk_count())
+
+    def test_missing_file_raises(self) -> None:
+        with self.assertRaises(FileNotFoundError):
+            KeywordIndex.open(Path("/nonexistent/keyword_index.sqlite"))
 
 
 class FuseRankingsTest(unittest.TestCase):
@@ -61,7 +86,7 @@ class HybridRetrieverTest(unittest.TestCase):
             "ids": [["a", "b"]],
             "documents": [[CHUNKS[0].text, CHUNKS[1].text]],
             "metadatas": [[CHUNKS[0].metadata, CHUNKS[1].metadata]]}
-        retriever = HybridRetriever(vectorstore, KeywordIndex(CHUNKS))
+        retriever = HybridRetriever(vectorstore, KeywordIndex.build(CHUNKS))
         docs = retriever.similarity_search("article 1731", k=2)
         self.assertEqual(["b", "a"], [d.metadata["number"] for d in docs])
         self.assertEqual(CHUNKS[1].text, docs[0].page_content)
@@ -71,7 +96,7 @@ class HybridRetrieverTest(unittest.TestCase):
         vectorstore.embeddings.embed_query.return_value = [0.1]
         vectorstore._collection.query.return_value = {"ids": [[]], "documents": [[]],
                                                       "metadatas": [[]]}
-        HybridRetriever(vectorstore, KeywordIndex(CHUNKS)).similarity_search("bail", k=2)
+        HybridRetriever(vectorstore, KeywordIndex.build(CHUNKS)).similarity_search("bail", k=2)
         vectorstore._collection.query.assert_called_once_with(
             query_embeddings=[[0.1]], n_results=FETCH_K, include=["documents", "metadatas"])
 
