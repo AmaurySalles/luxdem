@@ -14,6 +14,7 @@ Evidence retrieval for summaries and verdicts (#101): verbatim passages with sta
 import json
 import re
 import sqlite3
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import Enum
@@ -66,6 +67,11 @@ class DocType(Enum):
     CONSOLIDATED_LAW = "consolidated_law"
 
 
+# Doc types of one dossier's legislative process, keyed by its `number` metadata
+_DOSSIER_DOC_TYPES = {DocType.DOSSIER, DocType.LAW, DocType.AVIS, DocType.AMENDMENT,
+                      DocType.GOVERNMENT_POSITION, DocType.COMMITTEE_REPORT}
+
+
 class Passage(BaseModel):
     id: str
     text: str
@@ -116,22 +122,40 @@ def retrieve_documents(vectorstore: Chroma, query: str, doc_type: DocType, n_doc
     return group_by_document(hits, n_docs, passages_per_doc)
 
 
-def group_by_document(hits: list[Document], n_docs: int,
-                      passages_per_doc: int = PASSAGES_PER_DOC) -> list[DocEvidence]:
+def _dossier_of(metadata: dict[str, Any]) -> str | None:
     """
-    The first `n_docs` distinct documents of ranked `hits`, each with its best passages.
+    The number of the dossier a chunk's document belongs to; None for ONH, the coalition
+    agreement and consolidated laws, which belong to no dossier.
+    """
+    if DocType(metadata["doc_type"]) in _DOSSIER_DOC_TYPES:
+        return str(metadata["number"])
+    return None
 
-    Purpose: one long law can't fill every slot (#100). Used by `retrieve_documents` (one
-    doc type) and by citizen answers over the hybrid ranking of all documents consulted (#137).
+
+def group_by_document(hits: list[Document], n_docs: int,
+                      passages_per_doc: int = PASSAGES_PER_DOC, *,
+                      docs_per_dossier: int | None = None) -> list[DocEvidence]:
+    """
+    The first `n_docs` distinct documents of ranked `hits`, each with its best passages, and at
+    most `docs_per_dossier` documents of one dossier when given.
+
+    Purpose: one long law can't fill every slot (#100), nor one dossier's avis and amendments
+    (7642 took the whole top 10, #141). Used by `retrieve_documents` (one doc type) and by
+    citizen answers over the hybrid ranking of all documents consulted (#137).
     """
     docs: dict[str, DocEvidence] = {}
+    per_dossier: Counter[str] = Counter()
     for hit in hits:
         if _SKIPPED_HEADING in (hit.metadata.get("heading_path") or ""):
             continue
         key = doc_key(hit.metadata)
         if key not in docs:
-            if len(docs) == n_docs:
+            dossier = _dossier_of(hit.metadata)
+            if len(docs) == n_docs or (docs_per_dossier is not None and dossier is not None
+                                       and per_dossier[dossier] == docs_per_dossier):
                 continue
+            if dossier is not None:
+                per_dossier[dossier] += 1
             docs[key] = DocEvidence(key=key, metadata=hit.metadata, passages=[])
         if len(docs[key].passages) < passages_per_doc:
             docs[key].passages.append(to_passage(hit.page_content, hit.metadata))
