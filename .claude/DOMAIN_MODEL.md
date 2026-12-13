@@ -133,6 +133,10 @@ _Avoid_: Topic verdict (a Topic has none: it shows the distribution of its State
 The judgement on one Dossier: which coalition commitments it acts on and how far, and how it relates to ONH findings.
 _Avoid_: Dossier verdict (that is the table's name), per-law analysis
 
+**Citizen question**:
+A French question from the curated list, answered in the monthly batch from cited passages only; a part no passage supports says the corpus has no trace of it.
+_Avoid_: Query (that is the search string), Topic query
+
 **Actor record**:
 An Actor's Positions, Oppositions formelles, Triggers and votes across many Dossiers.
 _Avoid_: Voting record, actor profile
