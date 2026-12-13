@@ -1,7 +1,7 @@
 """
 Beta verdict page (#108): one reviewed per-law verdict, every claim's citation opening its
-verbatim passage and official source, the model and run behind it, and a feedback form.
-French only.
+verbatim passage and official source, the official facts of the dossier (authors, avis,
+votes, #150), the model and run behind it, and a feedback form. French only.
 """
 from urllib.parse import parse_qs
 from urllib.parse import urlparse
@@ -23,9 +23,12 @@ from sqlmodel import Session
 from app.constants import BETA_BUNDLE_DIR
 from app.constants import COALITION_URL
 from app.db_model.retrievers.verdict_per_law.verdict_review_retriever import persist_verdict_feedback  # noqa: E501
+from app.db_model.retrievers.dossier_retriever import retrieve_dossiers_by_numbers
 from app.db_model.tables.verdict_per_law.verdict_review import VerdictFeedback
 from app.domain_model import FeedbackKind
 from app.methodo.beta_search import site_retriever
+from app.methodo.dossier_facts import dossier_facts
+from app.methodo.dossier_facts import DossierFacts
 from app.methodo.dossier_record import CHD_DOSSIER_URL
 from app.methodo.passage_sources import source_documents
 from app.methodo.verdict_review import published_law_verdict
@@ -40,6 +43,7 @@ from app.pages.common.c_beta import beta_nav
 from app.pages.common.c_beta import Citations
 from app.pages.common.c_beta import passage_card
 from app.pages.common.c_beta import VERDICT_PATH
+from app.pages.common.c_dossier_facts import dossier_facts_block
 
 PAGE_VERDICT = Page(
     module=__name__,
@@ -125,7 +129,8 @@ def _feedback_form(number: str) -> dmc.Card:
     ], withBorder=True, radius='md', p='md', mt='lg')
 
 
-def _layout(published: PublishedLawVerdict, citations: Citations) -> dmc.Stack:
+def _layout(published: PublishedLawVerdict, citations: Citations,
+            facts: DossierFacts) -> dmc.Stack:
     verdict = published.verdict
     # rendered first, so passages are numbered in reading order
     body = [
@@ -150,6 +155,7 @@ def _layout(published: PublishedLawVerdict, citations: Citations) -> dmc.Stack:
         dmc.Text('Cliquez sur un numéro pour lire le passage exact et ouvrir sa source.',
                  fz=12, c='dimmed'),
         *body,
+        dossier_facts_block(facts),
         dmc.Title(f'Passages cités ({len(cited)})', order=5, mt='lg'),
         dmc.Stack([passage_card(n, p, citations.source(p.id)) for n, p in cited], gap='md'),
         _provenance(published),
@@ -171,7 +177,9 @@ def render_verdict_page(href: str) -> dmc.Stack | list:
             sources = source_documents(session, site_retriever(BETA_BUNDLE_DIR).vectorstore,
                                        [p.id for p in published.verdict.cited_passages()],
                                        COALITION_URL)
-            content = _layout(published, Citations(published.verdict.passages, sources))
+            [dossier] = retrieve_dossiers_by_numbers(session, [number])
+            content = _layout(published, Citations(published.verdict.passages, sources),
+                              dossier_facts(session, dossier))
     return dmc.Stack([display_app_header(), beta_nav(),
                       dmc.Container(content, size='md', py='lg'),
                       main_footer()])

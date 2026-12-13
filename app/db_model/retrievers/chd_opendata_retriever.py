@@ -29,6 +29,12 @@ def retrieve_vote_bulletins(session: Session) -> list[VoteBulletin]:
     return list(session.exec(select(VoteBulletin)).all())
 
 
+def retrieve_dossier_vote_bulletins(session: Session, dossier_id: int) -> list[str]:
+    """URLs of the vote bulletins linked from one dossier's chd.lu page (#150)."""
+    query = select(VoteBulletin.url).where(VoteBulletin.dossier_id == dossier_id)
+    return sorted(session.exec(query).all())
+
+
 def retrieve_ballots_at(session: Session, held_at: datetime) -> list[Ballot]:
     """
     Ballots held at this second.
