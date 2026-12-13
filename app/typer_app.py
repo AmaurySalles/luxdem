@@ -314,7 +314,7 @@ def answer_question_command(
     host: str = typer.Option(MAC_OLLAMA, help="Ollama that embeds the queries"),
 ) -> None:
     """
-    Cited answers to citizen questions (#137): every claim cites a corpus passage. Needs the
+    Cited answers to citizen questions (#137): every claim cites a passage. Needs the
     chat model on the rented GPU. An answer stored by the same model and prompt is kept.
     """
     from app.db_model.retrievers.question_answer_retriever import persist_question_answer
@@ -420,7 +420,7 @@ def cleanup_stale_chunks_command(
     onh_dir: Path = typer.Option(None, help="Fallback dir for ONH PDFs missing in data/downloads"),
     onh: bool = typer.Option(True, help="Include ONH publications"),
     dossiers: bool = typer.Option(True, help="Include dossiers"),
-    limit: int = typer.Option(None, help="Max number of docs per corpus"),
+    limit: int = typer.Option(None, help="Max number of docs per source"),
     cache_dir: Path = typer.Option(None, help="Parse cache dir (default: data/parse_cache)"),
 ) -> None:
     """

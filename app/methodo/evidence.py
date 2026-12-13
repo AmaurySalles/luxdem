@@ -118,7 +118,7 @@ def group_by_document(hits: list[Document], n_docs: int,
     The first `n_docs` distinct documents of ranked `hits`, each with its best passages.
 
     Purpose: one long law can't fill every slot (#100). Used by `retrieve_documents` (one
-    doc type) and by citizen answers over the hybrid ranking of the whole corpus (#137).
+    doc type) and by citizen answers over the hybrid ranking of all documents consulted (#137).
     """
     docs: dict[str, DocEvidence] = {}
     for hit in hits:

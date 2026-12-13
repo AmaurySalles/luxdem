@@ -39,7 +39,7 @@ parts:
     query: >-
       La Chambre a-t-elle déjà discuté de renverser la présomption de bon état en faveur du
       locataire ?
-    # No initiative reverses the presumption: the answer must say the corpus has none
+    # No initiative reverses the presumption: the answer must say the documents consulted have none
     abstain: true
     expected:
       - source: dossier/7642
