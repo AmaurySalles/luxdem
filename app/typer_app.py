@@ -3,6 +3,7 @@ Module with typer commands
 """
 import json
 from collections.abc import Callable
+from enum import Enum
 from concurrent.futures import as_completed
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -263,27 +264,84 @@ def pilot_b_score_command(
     typer.echo("PILOT B PASSED" if not problems else f"PILOT B FAILED: {problems}")
 
 
+class SearchMode(str, Enum):
+    DENSE = "dense"
+    HYBRID = "hybrid"  # dense + keyword (#139)
+
+
 @safe_clt
 @typer_app.command()
 def score_questions_command(
     k: int = typer.Option(10, help="Rank cutoff for hit@k"),
     depth: int = typer.Option(100, help="Chunks searched per question part"),
+    search: SearchMode = typer.Option(SearchMode.HYBRID, help="Retrieval to score"),
     host: str = typer.Option(MAC_OLLAMA, help="Ollama that embeds the queries"),
+    bundle: Path = typer.Option(None, help="Score a beta bundle (#107), opened read-only, "
+                                           "instead of the live collection"),
     out: Path = typer.Option(DATA_DIR / "question_eval_report.json", help="Report to write"),
 ) -> None:
     """
     Citizen-question regression (#136): rank each expected source of `eval/questions/*.yaml`
-    in a dense search of the live collection, and print hit@k. Sources not yet ingested are
+    in a search of the live collection, and print hit@k. Sources not yet ingested are
     listed as pending.
     """
     from app.methodo.chroma import get_create_chroma_vectorstore
+    from app.methodo.evidence import HybridRetriever
+    from app.methodo.evidence import KeywordIndex
     from app.methodo.question_eval import load_questions
     from app.methodo.question_eval import score_questions
-    vectorstore = get_create_chroma_vectorstore(OLLAMA_EMBEDDING_MODEL, host=host)
-    summary = json.dumps(score_questions(vectorstore, load_questions(), depth).summary(k),
+    if bundle:
+        from app.methodo.beta_bundle import open_bundle_search
+        from app.methodo.ollama import get_ollama_embeddings
+        retriever = open_bundle_search(bundle, get_ollama_embeddings(host=host))
+        if search is SearchMode.DENSE:
+            retriever = retriever.vectorstore
+    else:
+        vectorstore = get_create_chroma_vectorstore(OLLAMA_EMBEDDING_MODEL, host=host)
+        retriever = (HybridRetriever(vectorstore, KeywordIndex.from_vectorstore(vectorstore))
+                     if search is SearchMode.HYBRID else vectorstore)
+    summary = json.dumps(score_questions(retriever, load_questions(), depth).summary(k),
                          indent=1, ensure_ascii=False)
     out.write_text(summary)
     typer.echo(summary)
+
+
+@safe_clt
+@typer_app.command()
+def build_beta_bundle_command(
+    db_dump: Path = typer.Argument(..., help="pg_dump -Fc of the published tables"),
+    out: Path = typer.Argument(..., help="New bundle directory, e.g. data/beta_bundles/<ts>"),
+) -> None:
+    """
+    Beta server (#107): copy the Chroma store and `db_dump` into a new bundle, build its
+    keyword index and manifest. The first step of `publish` (#105), on the laptop.
+    """
+    from dataclasses import asdict
+    from app.constants import CHROMA_COLLECTION, CHROMA_DIR
+    from app.methodo.beta_bundle import build_bundle
+    manifest = build_bundle(CHROMA_DIR, CHROMA_COLLECTION, out, db_dump)
+    typer.echo(json.dumps({k: v for k, v in asdict(manifest).items() if k != "files"}))
+    typer.echo(f"BUNDLE BUILT: {out} ({len(manifest.files)} files)")
+
+
+@safe_clt
+@typer_app.command()
+def verify_beta_bundle_command(
+    bundle: Path = typer.Argument(..., help="Bundle directory to check"),
+) -> None:
+    """
+    Beta server (#107): check a received bundle against its manifest before activating it.
+    Prints BUNDLE OK or BUNDLE BAD (safe_clt swallows exit codes).
+    """
+    from app.methodo.beta_bundle import BundleError
+    from app.methodo.beta_bundle import verify_bundle
+    try:
+        manifest = verify_bundle(bundle)
+    except BundleError as e:
+        typer.echo(f"BUNDLE BAD: {e}")
+        return
+    typer.echo(f"BUNDLE OK: {manifest.chunk_count} chunks, {manifest.embedding_model} "
+               f"{manifest.model_digest}")
 
 
 @safe_clt
@@ -760,6 +818,111 @@ def register_manual_upload_command(
     suspicions = check_pdf(file)
     typer.echo(f"Registered {upload.file} (sha256 {upload.sha256[:12]}) for {url}; "
                f"check: {[s.value for s in suspicions] or 'ok'}")
+
+
+@safe_clt
+@typer_app.command()
+def review_queue_command() -> None:
+    """Beta review (#108): verdicts nobody reviewed, and reviewed ones regenerated since."""
+    from app.db_model.retrievers.verdict_per_law.verdict_review_retriever import retrieve_reviewed_verdicts  # noqa: E501
+    from app.db_model.retrievers.verdict_per_law.verdict_review_retriever import retrieve_unreviewed_verdicts  # noqa: E501
+    _create_missing_tables()
+    with Session(engine) as session:
+        for dossier, stored in retrieve_unreviewed_verdicts(session):
+            typer.echo(f"{dossier.number}\tunreviewed\t{stored.generated_at:%Y-%m-%d}\t"
+                       f"{dossier.title[:70]}")
+        for dossier, stored, review in retrieve_reviewed_verdicts(session):
+            state = (review.decision.name if review.verdict_generated_at == stored.generated_at
+                     else "regenerated since review")
+            typer.echo(f"{dossier.number}\t{state}\t{review.reviewer}\t{dossier.title[:70]}")
+
+
+@safe_clt
+@typer_app.command()
+def export_verdict_command(
+    number: str = typer.Argument(..., help="Dossier number"),
+    out: Path = typer.Argument(..., help="JSON file to edit, then pass to review-verdict --edited"),
+) -> None:
+    """Beta review (#108): write a dossier's stored verdict as JSON, for a reviewer to edit."""
+    from app.db_model.retrievers.verdict_per_law.verdict_review_retriever import retrieve_dossier_verdict_by_number  # noqa: E501
+    _create_missing_tables()
+    with Session(engine) as session:
+        found = retrieve_dossier_verdict_by_number(session, number)
+    if found is None:
+        typer.echo(f"no verdict for {number}")
+        return
+    out.write_text(json.dumps(json.loads(found[1].result_json), indent=1, ensure_ascii=False))
+    typer.echo(f"verdict of {number} -> {out}")
+
+
+@safe_clt
+@typer_app.command()
+def review_verdict_command(
+    number: str = typer.Argument(..., help="Dossier number"),
+    decision: str = typer.Argument(..., help="Approved or Rejected"),
+    reviewer: str = typer.Option(..., help="darius or amaury"),
+    topic: list[str] = typer.Option(None, help="BetaTopic name, repeatable: AffordableSupply, "
+                                               "BuildingLand, RentersAndBuyers, "
+                                               "ConstructionCrisis"),
+    edited: Path = typer.Option(None, help="Edited verdict JSON (from export-verdict-command)"),
+    note: str = typer.Option("", help="Kept with the review"),
+) -> None:
+    """
+    Beta review (#108): approve or reject a dossier's verdict, optionally with an edit. Only
+    approved verdicts whose review matches the stored verdict are published.
+    """
+    from app.domain_model import BetaTopic
+    from app.domain_model import ReviewDecision
+    from app.methodo.verdict_per_law.analyzer import LawVerdict
+    from app.methodo.verdict_review import review_law_verdict
+    try:
+        chosen = ReviewDecision[decision]
+        topics = [BetaTopic[name] for name in topic or []]
+    except KeyError as e:
+        raise typer.BadParameter(f"unknown name {e}") from e
+    edit = LawVerdict.model_validate_json(edited.read_text()) if edited else None
+    _create_missing_tables()
+    with Session(engine) as session:
+        review = review_law_verdict(session, number, chosen, reviewer, topics, edit, note)
+    typer.echo(f"{number}: {review.decision.name} by {review.reviewer}"
+               f"{' (edited)' if edit else ''}, topics: {review.topics or 'none'}")
+
+
+@safe_clt
+@typer_app.command()
+def invite_tester_command(email: str = typer.Argument(..., help="Tester's email")) -> None:
+    """
+    Beta (#108), on the server: create a tester (or reset their password) and print the
+    password to send them. Reviewers get an account the same way.
+    """
+    from app.methodo.beta_access import invite_tester
+    _create_missing_tables()
+    with Session(engine) as session:
+        password = invite_tester(session, email)
+    typer.echo(f"{email.strip().lower()}\t{password}")
+
+
+@safe_clt
+@typer_app.command()
+def revoke_tester_command(email: str = typer.Argument(..., help="Tester's email")) -> None:
+    """Beta (#108), on the server: close a tester's access; their feedback stays."""
+    from app.methodo.beta_access import revoke_tester
+    _create_missing_tables()
+    with Session(engine) as session:
+        revoke_tester(session, email)
+    typer.echo(f"revoked {email}")
+
+
+@safe_clt
+@typer_app.command()
+def list_feedback_command() -> None:
+    """Beta (#108), on the server: testers' feedback on verdicts, oldest first."""
+    from app.db_model.retrievers.verdict_per_law.verdict_review_retriever import retrieve_verdict_feedback  # noqa: E501
+    _create_missing_tables()
+    with Session(engine) as session:
+        for f in retrieve_verdict_feedback(session):
+            typer.echo(f"{f.created_at:%Y-%m-%d}\t{f.dossier_number}\t{f.kind.name}\t"
+                       f"{f.tester}\t{f.text}")
 
 
 if __name__ == '__main__':

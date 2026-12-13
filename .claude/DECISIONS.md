@@ -363,3 +363,21 @@ Three parsers exist; they serve different purposes:
 2. `secrets/{environment}.yaml` — gitignored, overrides anything from config.
 
 **Implication**: if a key appears in both files, the secrets file wins. `ollama.base_url` must be set correctly in `secrets/local.yaml` (not just `config/local.yaml`) for local native runs, otherwise the committed config's correct value gets silently overridden by the stale Docker hostname in secrets.
+
+---
+
+## 2026-12 — Hybrid search: SQLite FTS5 BM25 + dense, reciprocal rank fusion (#139)
+
+Keyword half is stdlib FTS5 (accents folded, no stemming), not `rank_bm25`: no new dependency, 0.15 s/query over 108k chunks, can persist to a file for the beta server. Both rankings ≥ 100 deep so fused order doesn't depend on `k`. "état des lieux" question: 8535 dense rank 70 → 9.
+
+---
+
+## 2026-12 — Beta search bundle: Chroma copy + prebuilt keyword index, opened read-only (#107)
+
+`publish` ships a bundle (`app/methodo/beta_bundle.py`): Chroma copy, FTS5 index file built once from that copy, pg dump, manifest with sha256s, chunk count and embedder digest. The server verifies it, then opens it read-only and refuses an Ollama at another digest (Linux pulls the ggml build). Dry run: CPU Ollama 0.40.13 + pinned llamacpp build, 8535 rank 9 as on the laptop; cosine vs Mac ≥ 0.9998.
+
+---
+
+## 2026-12 — Beta site: reviewed verdicts only, server-side invite login (#108)
+
+A per-law verdict is published only with an approved `verdict_review` matching its `generated_at`; an edit must keep the passages and cite only them. Login is a Flask session gate under Dash (not ecodev's localStorage token), noindex everywhere; beta mode registers only the beta pages. Feedback lives on the server only (`SERVER_OWNED_TABLES`).

@@ -23,6 +23,8 @@ from app.db_model.tables.dossier_page import DossierRapporteur
 from app.db_model.tables.dossier_page import VoteBulletin
 from app.db_model.tables.dossier_summary import DossierSummary
 from app.db_model.tables.verdict_per_law.dossier_verdict import DossierVerdict
+from app.db_model.tables.verdict_per_law.verdict_review import VerdictFeedback
+from app.db_model.tables.verdict_per_law.verdict_review import VerdictReview
 from app.db_model.tables.verdict_per_promise.coalition_statement import CoalitionStatement
 from app.db_model.tables.verdict_per_promise.coalition_statement import CoalitionTopic
 from app.db_model.tables.verdict_per_promise.statement_verdict import StatementVerdict
@@ -70,6 +72,8 @@ __all__ = [
     'SeatVote',
     'StatementVerdict',
     'StatementVerdictDossier',
+    'VerdictFeedback',
+    'VerdictReview',
     'TopicAnalysisRun',
     'VoteBulletin',
 ]
