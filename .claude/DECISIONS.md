@@ -4,6 +4,12 @@ Living record of architectural and operational choices for this project. Each en
 
 ---
 
+## 2026-12 — Monthly scrape: re-read every dossier page, check before the run
+
+**Issue**: [#104](https://github.com/AmaurySalles/luxdem/issues/104), closing #89. `monthly-scrape-command` finds new dossiers, re-reads every dossier page (refreshes `dossier_document`), lists new ONH PDFs by file name (stored ONH URLs are local, so `scrape-onh-command` would duplicate them), then downloads into `data/downloads/chd/` and checks (not PDF, 0 pages, no text layer) every in-scope doc without a parse cache entry. A manual upload (`data/downloads/manual/`, `manual_upload` row: who, why, URL, sha256) replaces the download in the report and in `embed-chd-documents-command`. Downloads skip `parsing/download.py`: editing `parsing/` invalidates the parse cache.
+
+---
+
 ## 2026-12 — Older dossiers brought in by number
 
 **Decision** ([#141](https://github.com/AmaurySalles/luxdem/issues/141)): `scrape-dossiers-command <numbers>` stores any dossier, 8000 or not (honest User-Agent, 1 s apart); the page, dépôt, law and CHD-document commands take the same numbers. Discovery of which older dossiers to bring in stays with #111. The `dossier`/`resource` id sequences were at 1 after a restore: reset to max(id) once.
