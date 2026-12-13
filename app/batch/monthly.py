@@ -6,7 +6,8 @@
 
 `run` (after Stop 1, a clean `monthly-scrape-report-command`):
 1. export the manifest of pending documents (container);
-2. start the pod, push the files and the code, parse there, pull the parse cache back;
+2. start the pod, pull the pinned chat model there (stop unless its digest is the pinned
+   one), push the files and the code, parse there, pull the parse cache back;
 3. embed on the Mac (container, pinned arctic);
 4. open an ssh tunnel to the pod's Ollama (port 11435, `ollama.chat_base_url`), summarize and
    write verdicts with the pinned chat model (container);
@@ -21,6 +22,7 @@ Every DB-bound step runs as `docker exec luxdem_backend python3 -m app.typer_app
 import argparse
 import contextlib
 import json
+import shlex
 import signal
 import subprocess
 import sys
@@ -39,6 +41,7 @@ from app.batch.pod import PodLease
 from app.batch.pod import PodSpec
 from app.batch.pod import PodStalledError
 from app.batch.pod import RunpodCli
+from app.batch.pod import run_command
 
 REPO_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = REPO_DIR / "data"
@@ -53,12 +56,21 @@ DB_DUMP = ["docker", "exec", "luxdem_db", "pg_dump", "-Fc", "-U", "luxdem_admin"
 SERVER_OWNED_TABLES = ("app_user", "app_right", "app_activity", "token_banlist",
                        "verdict_feedback")
 SUMMARY_WORKERS = 4  # the pod image sets OLLAMA_NUM_PARALLEL=4
+# The chat model pin of the backend's config, read at run time (this module can't import it)
+_CHAT_MODEL_QUERY = ("from app.methodo.local_llm import LOCAL_LLM_MODEL, CHAT_MODEL_DIGEST; "
+                     "print('CHAT_MODEL', LOCAL_LLM_MODEL, CHAT_MODEL_DIGEST)")
 
 
 @dataclass(frozen=True)
 class Step:
     name: str
     argv: list[str]
+
+
+@dataclass(frozen=True)
+class ChatModel:
+    name: str  # Ollama tag, e.g. mistral-small3.2:24b
+    digest: str  # 12-character prefix, as `ollama list` prints it
 
 
 @dataclass
@@ -153,14 +165,41 @@ def _month_dir(month: str) -> tuple[str, Path]:
     return relative, REPO_DIR / relative
 
 
-def pod_steps(month: str, dossiers: list[str]) -> Callable[[PodInfo], list[Step]]:
-    """Push, parse on the pod, pull the parse cache, embed on the Mac."""
+def pinned_chat_model() -> ChatModel:
+    """The chat model and digest the backend's config pins (`ollama.chat_model*`)."""
+    output = run_command(["docker", "exec", "luxdem_backend", "python3", "-c",
+                          _CHAT_MODEL_QUERY])
+    # the backend logs to stdout too: the tagged line is the answer
+    [line] = [line for line in output.splitlines() if line.startswith("CHAT_MODEL ")]
+    _, name, digest = line.split()
+    return ChatModel(name=name, digest=digest)
+
+
+def pull_chat_model(model: ChatModel) -> str:
+    """
+    Shell command, run on the pod: pull the chat model, exit non-zero unless `ollama list`
+    shows the pinned digest.
+
+    NOTE: the model is not in the pod image (~15 GB); the digest check stops a moved tag here,
+    before the parse, rather than at the first chat call (`get_local_llm_client`).
+    """
+    name, digest = shlex.quote(model.name), shlex.quote(model.digest)
+    check = (f"ollama list | awk -v m={name} -v d={digest} "
+             "'$1 == m && index($2, d) == 1 {found = 1} END {exit !found}'")
+    return (f"ollama pull {name} && {{ {check} || {{ echo 'chat model {model.name} is not at "
+            f"digest {model.digest}'; ollama list; exit 1; }}; }}")
+
+
+def pod_steps(month: str, dossiers: list[str],
+              chat_model: ChatModel) -> Callable[[PodInfo], list[Step]]:
+    """Pull the chat model, push, parse on the pod, pull the parse cache, embed on the Mac."""
     relative, _ = _month_dir(month)
 
     def build(pod: PodInfo) -> list[Step]:
         rsync = ["rsync", "-a", "-e", " ".join(_ssh(pod)[:-1])]
         remote = f"root@{pod.ssh_host}:{POD_DIR}"
         return [
+            Step("pull chat model", [*_ssh(pod), pull_chat_model(chat_model)]),
             Step("push code", [*rsync, "--exclude", "__pycache__", f"{REPO_DIR}/app",
                                f"{REPO_DIR}/config", f"{remote}/"]),
             Step("push documents", [*rsync, "--relative", "--files-from",
@@ -201,10 +240,11 @@ def monthly_run(args: argparse.Namespace) -> int:
             "--missing-files", args.missing_files, *only], lambda: None)
     dossiers = json.loads((month_dir / "dossiers.json").read_text())
     analyse = args.analyse if args.analyse is not None else dossiers
+    chat_model = pinned_chat_model()
     lease = PodLease(RunpodCli(), PodSpec(name=f"luxdem-{month}", image=args.image,
                                           gpu_id=args.gpu_id))
-    outcome = run_on_pod(lease, pod_steps(month, dossiers), chat_steps(analyse), stream,
-                         ssh_tunnel)
+    outcome = run_on_pod(lease, pod_steps(month, dossiers, chat_model), chat_steps(analyse),
+                         stream, ssh_tunnel)
     record = [*BACKEND, "record-monthly-run-command", relative,
               "--started-at", f"{outcome.started_at:%Y-%m-%dT%H:%M:%S}",
               "--pod-seconds", str(outcome.pod_seconds), "--pod-cost", str(outcome.pod_cost)]

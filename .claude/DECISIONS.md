@@ -4,6 +4,10 @@ Living record of architectural and operational choices for this project. Each en
 
 ---
 
+## 2026-12 — Pod image without the chat model, built by GitHub Actions
+
+**Issue**: [#105](https://github.com/AmaurySalles/luxdem/issues/105). `Dockerfile-pod`: Python 3.13, `requirements.txt` with CUDA torch (the parse pins of #71), Docling models, Ollama 0.40.13 copied from `ollama/ollama:0.40.13`, sshd, rsync. `.github/workflows/pod-image.yml` builds it for amd64 and pushes `ghcr.io/amaurysalles/luxdem-pod` (public); the run pins the digest printed in the job summary. The chat model (~15 GB) is not in the image: the run's first step pulls it on the pod and stops unless `ollama list` shows `ollama.chat_model_digest`, read from the backend's config. **Why**: a ~17 GB image is slow to build under emulation and to push from the Mac, and does not fit a standard runner; the pull costs a few minutes of pod time. **Alternative kept for later**: a RunPod network volume with the weights (~$1/month), if the tag moves.
+
 ## 2026-12 — Monthly run and publish on the host, pod leased with a watchdog
 
 **Issue**: [#105](https://github.com/AmaurySalles/luxdem/issues/105). `python3 -m app.batch.monthly run|publish` runs on the Mac with the system Python (stdlib only): the container has no `runpodctl`, `ssh`, `rsync` or `pg_dump`. DB steps are `docker exec luxdem_backend … typer_app`. `PodLease` deletes the pod on exit, on failure and after 20 min without an output line; a failed delete raises `PodNotDeletedError` naming the pod. Chat goes through an ssh tunnel on 11435 (`ollama.chat_base_url`). The first run takes `--dossiers` by hand (Darius: housing only; no single housing selection exists in code).
