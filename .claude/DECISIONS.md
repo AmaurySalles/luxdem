@@ -10,6 +10,12 @@ Living record of architectural and operational choices for this project. Each en
 
 ---
 
+## 2026-12 — Older dossiers brought in by number
+
+**Decision** ([#141](https://github.com/AmaurySalles/luxdem/issues/141)): `scrape-dossiers-command <numbers>` stores any dossier, 8000 or not (honest User-Agent, 1 s apart); the page, dépôt, law and CHD-document commands take the same numbers. Discovery of which older dossiers to bring in stays with #111. The `dossier`/`resource` id sequences were at 1 after a restore: reset to max(id) once.
+
+---
+
 ## 2026-12 — Consolidated base laws for citizen questions
 
 **Decision** ([#140](https://github.com/AmaurySalles/luxdem/issues/140)): reverses "skip consolidations" for citizen questions: an amending law can't say what the law says now. `ingest-consolidated-laws-command` embeds the applicable Legilux consolidation (else the `/jo` original) of 14 housing base laws (Code civil: titre VIII only) as `consolidated_law/<key>#<article>`; a new version replaces the old chunks. `akoma_ntoso.py` drops `<del>`, repealed articles and `scl:` metadata, and keeps `2ter`/`175-1` anchors.
