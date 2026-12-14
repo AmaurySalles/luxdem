@@ -1,0 +1,76 @@
+###########################################################################
+# Rented GPU pod of the monthly run (#105): Ollama 0.40.13, the parse
+# dependencies with CUDA torch, sshd and rsync. Built and pushed by
+# .github/workflows/pod-image.yml; the run pins it by digest.
+#
+# The chat model is not in the image: the run pulls it on the pod and stops
+# unless its digest is the pinned one (`ollama.chat_model_digest`).
+###########################################################################
+FROM ollama/ollama:0.40.13 AS ollama
+
+###########
+# BUILDER #
+###########
+# As in the app image: some requirements compile from source
+FROM python:3.13-slim AS builder
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    cmake \
+    python3-dev \
+    libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python3 -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# torch from PyPI is the CUDA build on Linux; the app image takes the CPU one instead.
+# The pins of requirements.txt keep the pod's chunks equal to the laptop's (#71).
+COPY requirements.txt /tmp/requirements.txt
+RUN python3 -m pip install --no-cache-dir --upgrade pip && \
+    python3 -m pip install --no-cache-dir -r /tmp/requirements.txt
+
+#########
+# FINAL #
+#########
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+# Same as the app image: no torch.compile, which needs a C++ compiler (see Dockerfile)
+ENV TORCHDYNAMO_DISABLE=1
+# GPU access for Ollama and torch through the NVIDIA container runtime
+ENV NVIDIA_VISIBLE_DEVICES=all
+ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility
+# 4 summaries at once (`app.batch.monthly.SUMMARY_WORKERS`); models on the pod volume
+ENV OLLAMA_NUM_PARALLEL=4
+ENV OLLAMA_MODELS=/workspace/ollama
+ENV OLLAMA_HOST=127.0.0.1:11434
+
+# sshd and rsync for the run's steps; the rest as in the app image (Docling, OpenCV)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    openssh-server \
+    rsync \
+    ca-certificates \
+    libgomp1 \
+    libgl1 \
+    libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /run/sshd
+
+COPY --from=ollama /usr/bin/ollama /usr/bin/ollama
+COPY --from=ollama /usr/lib/ollama /usr/lib/ollama
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Docling models at build time, so the first parse does not download them
+RUN python3 -c "from docling.document_converter import DocumentConverter; DocumentConverter()"
+
+COPY docker/pod-start.sh /usr/local/bin/pod-start.sh
+RUN chmod +x /usr/local/bin/pod-start.sh
+
+LABEL org.opencontainers.image.source=https://github.com/AmaurySalles/luxdem
+LABEL org.opencontainers.image.description="LuxDem monthly-run GPU pod: Ollama 0.40.13, Docling, sshd"
+
+EXPOSE 22
+CMD ["/usr/local/bin/pod-start.sh"]
