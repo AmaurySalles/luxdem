@@ -195,9 +195,14 @@ def pull_chat_model(model: ChatModel) -> str:
             f"digest {model.digest}'; ollama list; exit 1; }}; }}")
 
 
-def pod_steps(month: str, dossiers: list[str],
-              chat_model: ChatModel) -> Callable[[PodInfo], list[Step]]:
-    """Pull the chat model, push, parse on the pod, pull the parse cache, embed on the Mac."""
+def pod_steps(month: str, dossiers: list[str], chat_model: ChatModel,
+              scope: list[str] | None = None) -> Callable[[PodInfo], list[Step]]:
+    """
+    Pull the chat model, push, parse on the pod, pull the parse cache, embed on the Mac.
+
+    NOTE: `scope` (the run's `--dossiers`) limits the dépôt step. Without it the step reads
+    every dossier's dépôt on the Mac CPU (OCR) while the pod waits, billed.
+    """
     relative, _ = _month_dir(month)
 
     def build(pod: PodInfo) -> list[Step]:
@@ -223,7 +228,7 @@ def pod_steps(month: str, dossiers: list[str],
             Step("pull parse cache", [*rsync, f"{remote}/data/parse_cache/",
                                       f"{DATA_DIR}/parse_cache/"]),
             Step("embed documents", [*BACKEND, "embed-chd-documents-command", *dossiers]),
-            Step("embed dépôts", [*BACKEND, "insert-dossier-embedings-command"]),
+            Step("embed dépôts", [*BACKEND, "insert-dossier-embedings-command", *(scope or [])]),
         ]
     return build
 
@@ -253,7 +258,8 @@ def monthly_run(args: argparse.Namespace) -> int:
     chat_model = pinned_chat_model()
     lease = PodLease(RunpodCli(), PodSpec(name=f"luxdem-{month}", image=args.image,
                                           gpu_id=args.gpu_id))
-    outcome = run_on_pod(lease, pod_steps(month, dossiers, chat_model), chat_steps(analyse),
+    outcome = run_on_pod(lease, pod_steps(month, dossiers, chat_model, args.dossiers),
+                         chat_steps(analyse),
                          stream, ssh_tunnel)
     record = [*BACKEND, "record-monthly-run-command", relative,
               "--started-at", f"{outcome.started_at:%Y-%m-%dT%H:%M:%S}",

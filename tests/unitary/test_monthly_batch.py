@@ -92,6 +92,16 @@ class RunOnPodTest(unittest.TestCase):
             self.assertIn("--no-owner", argv)
             self.assertIn("--no-group", argv)
 
+    def test_depot_step_reads_only_the_run_dossiers_when_given(self) -> None:
+        chat_model = ChatModel(name="m:1", digest="abc")
+        with self.lease as pod:
+            scoped = pod_steps("2027-01", ["8786"], chat_model, ["8786", "8073"])(pod)
+            unscoped = pod_steps("2027-01", ["8786"], chat_model)(pod)
+        depot = next(step.argv for step in scoped if step.name == "embed dépôts")
+        self.assertEqual(depot[-2:], ["8786", "8073"])
+        depot = next(step.argv for step in unscoped if step.name == "embed dépôts")
+        self.assertEqual(depot[-1], "insert-dossier-embedings-command")
+
     def test_manifest_push_does_not_rely_on_the_relative_marker_openrsync_ignores(self) -> None:
         build = pod_steps("2027-01", [], ChatModel(name="m:1", digest="abc"))
         with self.lease as pod:
