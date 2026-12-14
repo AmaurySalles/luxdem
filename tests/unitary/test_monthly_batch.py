@@ -5,6 +5,9 @@ from collections.abc import Callable
 from collections.abc import Iterator
 from decimal import Decimal
 
+from app.batch.monthly import _ssh
+from app.batch.monthly import ChatModel
+from app.batch.monthly import pod_steps
 from app.batch.monthly import Step
 from app.batch.monthly import run_on_pod
 from app.batch.pod import CommandFailedError
@@ -70,6 +73,22 @@ class RunOnPodTest(unittest.TestCase):
                              chat_steps=lambda pod: [], stream=stall, tunnel=self._tunnel)
         self.assertEqual(self.control.deleted, ["p1"])
         self.assertEqual(outcome.errors, ["pod: no progress for 20 min: pod p1 deleted"])
+
+    def test_ssh_offers_only_the_key_runpodctl_registered(self) -> None:
+        with self.lease as pod:
+            argv = _ssh(pod)
+        self.assertEqual(argv[argv.index("-i") + 1], "/home/d/.runpod/ssh/runpodctl-ssh-key")
+        self.assertIn("IdentitiesOnly=yes", argv)
+        self.assertEqual(argv[-1], "root@1.2.3.4")
+
+    def test_pushes_do_not_keep_owners_the_pod_volume_refuses(self) -> None:
+        build = pod_steps("2027-01", [], ChatModel(name="m:1", digest="abc"))
+        with self.lease as pod:
+            rsyncs = [step.argv for step in build(pod) if step.argv[0] == "rsync"]
+        self.assertTrue(rsyncs)
+        for argv in rsyncs:
+            self.assertIn("--no-owner", argv)
+            self.assertIn("--no-group", argv)
 
 
 class ServerOwnedTablesTest(unittest.TestCase):

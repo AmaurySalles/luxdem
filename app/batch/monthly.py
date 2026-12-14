@@ -105,7 +105,8 @@ def stream(argv: list[str], progress: Callable[[], None]) -> None:
 
 def _ssh(pod: PodInfo) -> list[str]:
     # keepalives: once the watchdog deletes a stalled pod, the step's ssh exits within 2 min
-    return ["ssh", "-p", str(pod.ssh_port), "-o", "StrictHostKeyChecking=accept-new",
+    return ["ssh", "-p", str(pod.ssh_port), "-i", str(pod.ssh_key), "-o", "IdentitiesOnly=yes",
+            "-o", "StrictHostKeyChecking=accept-new",
             "-o", "ServerAliveInterval=30", "-o", "ServerAliveCountMax=4",
             f"root@{pod.ssh_host}"]
 
@@ -196,7 +197,8 @@ def pod_steps(month: str, dossiers: list[str],
     relative, _ = _month_dir(month)
 
     def build(pod: PodInfo) -> list[Step]:
-        rsync = ["rsync", "-a", "-e", " ".join(_ssh(pod)[:-1])]
+        # no owners: the pod's /workspace volume refuses chown (rsync exits 23)
+        rsync = ["rsync", "-a", "--no-owner", "--no-group", "-e", " ".join(_ssh(pod)[:-1])]
         remote = f"root@{pod.ssh_host}:{POD_DIR}"
         return [
             Step("pull chat model", [*_ssh(pod), pull_chat_model(chat_model)]),
