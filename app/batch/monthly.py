@@ -197,7 +197,8 @@ def pod_steps(month: str, dossiers: list[str],
     relative, _ = _month_dir(month)
 
     def build(pod: PodInfo) -> list[Step]:
-        rsync = ["rsync", "-a", "-e", " ".join(_ssh(pod)[:-1])]
+        # no owners: the pod's /workspace volume refuses chown (rsync exits 23)
+        rsync = ["rsync", "-a", "--no-owner", "--no-group", "-e", " ".join(_ssh(pod)[:-1])]
         remote = f"root@{pod.ssh_host}:{POD_DIR}"
         return [
             Step("pull chat model", [*_ssh(pod), pull_chat_model(chat_model)]),
