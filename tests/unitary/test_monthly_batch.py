@@ -92,6 +92,13 @@ class RunOnPodTest(unittest.TestCase):
             self.assertIn("--no-owner", argv)
             self.assertIn("--no-group", argv)
 
+    def test_manifest_push_does_not_rely_on_the_relative_marker_openrsync_ignores(self) -> None:
+        build = pod_steps("2027-01", [], ChatModel(name="m:1", digest="abc"))
+        with self.lease as pod:
+            push = next(step.argv for step in build(pod) if step.name == "push manifest")
+        self.assertNotIn("/./", " ".join(push))
+        self.assertEqual(push[-1], f"root@1.2.3.4:{POD_DIR}/data/")
+
     def test_parse_reads_settings_from_the_pushed_code_with_placeholder_secrets(self) -> None:
         build = pod_steps("2027-01", [], ChatModel(name="m:1", digest="abc"))
         with self.lease as pod:

@@ -211,8 +211,9 @@ def pod_steps(month: str, dossiers: list[str],
             Step("push documents", [*rsync, "--relative", "--files-from",
                                     f"{REPO_DIR}/{relative}/files.txt", f"{DATA_DIR}/./",
                                     f"{remote}/data/"]),
-            Step("push manifest", [*rsync, "--relative", f"{REPO_DIR}/./{relative}",
-                                   f"{remote}/"]),
+            # not `--relative` with `/./`: macOS openrsync ignores the marker and copies the
+            # whole absolute path, so the manifest lands outside data/monthly on the pod
+            Step("push manifest", [*rsync, f"{DATA_DIR}/monthly", f"{remote}/data/"]),
             Step("parse", [*_ssh(pod), f"cd {POD_DIR} && mkdir -p secrets && printf %s "
                            f"{shlex.quote(POD_SECRETS)} > secrets/local.yaml && "
                            f"environment=local base_path={POD_DIR} python3 -m "
