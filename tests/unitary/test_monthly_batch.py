@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from decimal import Decimal
 
 from app.batch.monthly import Step
+from app.batch.monthly import _ssh
 from app.batch.monthly import run_on_pod
 from app.batch.pod import CommandFailedError
 from app.batch.pod import PodInfo
@@ -70,6 +71,13 @@ class RunOnPodTest(unittest.TestCase):
                              chat_steps=lambda pod: [], stream=stall, tunnel=self._tunnel)
         self.assertEqual(self.control.deleted, ["p1"])
         self.assertEqual(outcome.errors, ["pod: no progress for 20 min: pod p1 deleted"])
+
+    def test_ssh_offers_only_the_key_runpodctl_registered(self) -> None:
+        with self.lease as pod:
+            argv = _ssh(pod)
+        self.assertEqual(argv[argv.index("-i") + 1], "/home/d/.runpod/ssh/runpodctl-ssh-key")
+        self.assertIn("IdentitiesOnly=yes", argv)
+        self.assertEqual(argv[-1], "root@1.2.3.4")
 
 
 class ServerOwnedTablesTest(unittest.TestCase):

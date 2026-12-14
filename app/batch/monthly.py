@@ -105,7 +105,8 @@ def stream(argv: list[str], progress: Callable[[], None]) -> None:
 
 def _ssh(pod: PodInfo) -> list[str]:
     # keepalives: once the watchdog deletes a stalled pod, the step's ssh exits within 2 min
-    return ["ssh", "-p", str(pod.ssh_port), "-o", "StrictHostKeyChecking=accept-new",
+    return ["ssh", "-p", str(pod.ssh_port), "-i", str(pod.ssh_key), "-o", "IdentitiesOnly=yes",
+            "-o", "StrictHostKeyChecking=accept-new",
             "-o", "ServerAliveInterval=30", "-o", "ServerAliveCountMax=4",
             f"root@{pod.ssh_host}"]
 

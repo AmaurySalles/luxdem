@@ -3,6 +3,7 @@ The rented GPU pod of the monthly run (#105). A forgotten pod cost ~$8 in one we
 is deleted when the run ends, fails or makes no progress for 20 minutes.
 """
 import json
+import re
 import subprocess
 import threading
 import time
@@ -10,11 +11,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from decimal import ROUND_UP
 from decimal import Decimal
+from pathlib import Path
 from typing import Any  # pod JSON as runpodctl prints it
 from typing import Protocol
 
 IDLE_LIMIT_S = 20 * 60
 _POLL_S = 30.0
+# the id in `runpodctl pod create --wait`'s error when it gives up on a pod it created
+_CREATED_POD = re.compile(r"\bpod ([a-z0-9]+) was created\b")
 
 
 @dataclass(frozen=True)
@@ -32,6 +36,7 @@ class PodInfo:
     cost_per_hour: Decimal  # USD
     ssh_host: str
     ssh_port: int
+    ssh_key: Path  # the local key runpodctl knows is on the account
 
 
 class CommandFailedError(Exception):
@@ -47,10 +52,19 @@ class CommandFailedError(Exception):
 class PodInfoError(Exception):
     """The created pod's details lack what the run needs (the pod is deleted first)."""
 
-    def __init__(self, pod_id: str, keys: list[str]) -> None:
+    def __init__(self, pod_id: str, reason: str) -> None:
         self.pod_id = pod_id
-        self.keys = keys
-        super().__init__(f"pod {pod_id}: no public IP / ssh port in its details (keys: {keys})")
+        self.reason = reason
+        super().__init__(f"pod {pod_id}: no ssh address in its details ({reason})")
+
+
+class PodNotReadyError(Exception):
+    """`runpodctl pod create --wait` gave up on a pod it had created (the lease deletes it)."""
+
+    def __init__(self, pod_id: str, reason: str) -> None:
+        self.pod_id = pod_id
+        self.reason = reason
+        super().__init__(f"pod {pod_id} created but not ready: {reason}")
 
 
 class PodNotDeletedError(Exception):
@@ -93,12 +107,24 @@ class RunpodCli:
         self._run = run
 
     def create(self, spec: PodSpec) -> dict[str, Any]:
-        """Create the pod and wait until its ssh port answers; returns its details."""
-        return json.loads(self._run([
-            "runpodctl", "pod", "create", "--name", spec.name, "--image", spec.image,
-            "--gpu-id", spec.gpu_id, "--volume-in-gb", str(spec.volume_gb),
-            "--container-disk-in-gb", str(spec.container_disk_gb), "--ports", "22/tcp",
-            "--wait", "--wait-timeout", "15m", "-o", "json"]))
+        """
+        Create the pod and wait until its ssh port answers; returns its details.
+
+        Raises:
+            PodNotReadyError: the wait gave up; runpodctl keeps the pod, still billed.
+        """
+        try:
+            output = self._run([
+                "runpodctl", "pod", "create", "--name", spec.name, "--image", spec.image,
+                "--gpu-id", spec.gpu_id, "--volume-in-gb", str(spec.volume_gb),
+                "--container-disk-in-gb", str(spec.container_disk_gb), "--ports", "22/tcp",
+                "--wait", "--wait-timeout", "15m", "-o", "json"])
+        except CommandFailedError as error:
+            created = _CREATED_POD.search(error.output_tail)
+            if created is None:
+                raise
+            raise PodNotReadyError(created.group(1), error.output_tail) from error
+        return json.loads(output)
 
     def delete(self, pod_id: str) -> None:
         self._run(["runpodctl", "pod", "delete", pod_id])
@@ -106,16 +132,18 @@ class RunpodCli:
 
 def pod_info(details: dict[str, Any]) -> PodInfo:
     """
-    The run's view of a created pod.
+    The run's view of a created pod, from the `ssh` block of runpodctl 3.x.
 
     Raises:
-        PodInfoError: no public IP or mapped ssh port (community cloud does not guarantee one).
+        PodInfoError: no public ssh address (community cloud does not guarantee one), or no
+            local key on the account (`runpodctl doctor`).
     """
-    ports = details.get("portMappings") or {}
-    if not details.get("publicIp") or "22" not in ports:
-        raise PodInfoError(details["id"], sorted(details))
+    ssh = details.get("ssh") or {}
+    key = (ssh.get("ssh_key") or {}).get("path")
+    if not ssh.get("ip") or not ssh.get("port") or not key:
+        raise PodInfoError(details["id"], ssh.get("error") or f"ssh block: {sorted(ssh)}")
     return PodInfo(pod_id=details["id"], cost_per_hour=Decimal(str(details["costPerHr"])),
-                   ssh_host=details["publicIp"], ssh_port=int(ports["22"]))
+                   ssh_host=ssh["ip"], ssh_port=int(ssh["port"]), ssh_key=Path(key))
 
 
 class PodLease:
@@ -147,9 +175,15 @@ class PodLease:
         self.stalled = False
 
     def __enter__(self) -> PodInfo:
-        details = self._control.create(self._spec)
+        self._started = self._clock()  # billed from the create, not from ssh being up
+        try:
+            details = self._control.create(self._spec)
+        except PodNotReadyError as error:
+            self._pod_id = error.pod_id
+            self._release()
+            raise
         self._pod_id = details["id"]
-        self._started = self._last = self._clock()
+        self._last = self._clock()
         try:
             info = pod_info(details)
         except PodInfoError:
