@@ -39,11 +39,13 @@ log = logger_get(__name__)
 NO_EVIDENCE = "Aucune trace dans les documents consultés."
 DOCS_PER_SUB_QUESTION = 6
 PASSAGES_PER_DOC = 3  # 6 docs x 3 passages x up to 4 sub-questions fits the 32k context
+DOCS_PER_DOSSIER = 2  # 7642's avis and amendments took the whole top 10 (#141)
 MAX_SUB_QUESTIONS = 4
 # Bumped with each change to the prompts, so stored answers are regenerated
 # 2: documents consulted in the prompt and in abstentions (#138)
 # 3: « documents consultés » replaces « corpus » in what the citizen reads (#153)
-ANSWER_PROMPT_VERSION = 3
+# 4: at most `DOCS_PER_DOSSIER` documents of one dossier per sub-question (#141)
+ANSWER_PROMPT_VERSION = 4
 ANSWER_VERSION = f"{CHAT_MODEL_ID}/answer-prompt-{ANSWER_PROMPT_VERSION}"
 
 
@@ -125,7 +127,8 @@ def answer_question(client: Client, retriever: Retriever, question: str,
     """
     sub_questions = plan_question(client, question)
     evidence = [group_by_document(retriever.similarity_search(sq.keywords, k=FETCH_K),
-                                  DOCS_PER_SUB_QUESTION, PASSAGES_PER_DOC)
+                                  DOCS_PER_SUB_QUESTION, PASSAGES_PER_DOC,
+                                  docs_per_dossier=DOCS_PER_DOSSIER)
                 for sq in sub_questions]
     passages = list({p.id: p for docs in evidence for doc in docs
                      for p in doc.passages}.values())
