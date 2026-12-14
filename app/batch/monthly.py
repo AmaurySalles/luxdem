@@ -47,6 +47,10 @@ REPO_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = REPO_DIR / "data"
 POD_DIR = "/workspace/luxdem"
 TUNNEL_PORT = 11435  # `ollama.chat_base_url` points here (secrets)
+# ecodev_core reads `<base_path>/config` and `secrets` at import and needs a `database`
+# section with a password. The pod parses only and never opens the DB: placeholders, no secrets
+POD_SECRETS = ("database:\n  db_host: none\n  db_name: none\n  db_username: none\n"
+               "  db_password: none\n")
 BACKEND = ["docker", "exec", "luxdem_backend", "python3", "-m", "app.typer_app"]
 DB_DUMP = ["docker", "exec", "luxdem_db", "pg_dump", "-Fc", "-U", "luxdem_admin", "-d",
            "luxdem_db"]
@@ -209,8 +213,11 @@ def pod_steps(month: str, dossiers: list[str],
                                     f"{remote}/data/"]),
             Step("push manifest", [*rsync, "--relative", f"{REPO_DIR}/./{relative}",
                                    f"{remote}/"]),
-            Step("parse", [*_ssh(pod), f"cd {POD_DIR} && python3 -m app.methodo.parse_worker "
-                           f"supervise --manifest {relative}/manifest.jsonl --data-dir data "
+            Step("parse", [*_ssh(pod), f"cd {POD_DIR} && mkdir -p secrets && printf %s "
+                           f"{shlex.quote(POD_SECRETS)} > secrets/local.yaml && "
+                           f"environment=local base_path={POD_DIR} python3 -m "
+                           f"app.methodo.parse_worker supervise --manifest "
+                           f"{relative}/manifest.jsonl --data-dir data "
                            f"--cache-dir data/parse_cache"]),
             Step("pull parse cache", [*rsync, f"{remote}/data/parse_cache/",
                                       f"{DATA_DIR}/parse_cache/"]),

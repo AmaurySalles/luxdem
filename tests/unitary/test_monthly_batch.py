@@ -7,6 +7,8 @@ from decimal import Decimal
 
 from app.batch.monthly import _ssh
 from app.batch.monthly import ChatModel
+from app.batch.monthly import POD_DIR
+from app.batch.monthly import POD_SECRETS
 from app.batch.monthly import pod_steps
 from app.batch.monthly import Step
 from app.batch.monthly import run_on_pod
@@ -89,6 +91,14 @@ class RunOnPodTest(unittest.TestCase):
         for argv in rsyncs:
             self.assertIn("--no-owner", argv)
             self.assertIn("--no-group", argv)
+
+    def test_parse_reads_settings_from_the_pushed_code_with_placeholder_secrets(self) -> None:
+        build = pod_steps("2027-01", [], ChatModel(name="m:1", digest="abc"))
+        with self.lease as pod:
+            parse = next(step.argv[-1] for step in build(pod) if step.name == "parse")
+        self.assertIn(f"base_path={POD_DIR} ", parse)
+        self.assertIn("> secrets/local.yaml", parse)
+        self.assertIn("db_password: none", POD_SECRETS)
 
 
 class ServerOwnedTablesTest(unittest.TestCase):
