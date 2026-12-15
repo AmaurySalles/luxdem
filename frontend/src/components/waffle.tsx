@@ -36,14 +36,14 @@ export function Waffle({
   squares: StatementSquare[];
   size?: number;
   linked?: boolean;
-  /** "pastel": the badge background, with a faint edge in the badge text colour. */
-  tone?: "strong" | "pastel";
+  /** "mid": lighter squares, halfway to the badge background. */
+  tone?: "strong" | "mid";
   className?: string;
 }) {
   const style = (s: StatementSquare) => {
     const v = VERDICT[s.assessment];
-    return tone === "pastel"
-      ? { width: size, height: size, background: v.bg, boxShadow: `inset 0 0 0 1px ${v.fg}40` }
+    return tone === "mid"
+      ? { width: size, height: size, background: v.mid }
       : { width: size, height: size, background: v.square, boxShadow: ringShadow(s.assessment) };
   };
   if (!linked) {

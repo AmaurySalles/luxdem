@@ -48,7 +48,7 @@ export function PromiseExplorer({
                   <strong className="text-[17px] leading-snug underline-offset-2 hover:underline">{t.name}</strong>
                   <span className="whitespace-nowrap font-mono text-[13px] text-muted">{plural(t.statements.length, "promesse")}</span>
                 </button>
-                <Waffle squares={t.statements} size={22} linked tone="pastel" />
+                <Waffle squares={t.statements} size={22} linked tone="mid" />
               </div>
             );
           })}
@@ -68,8 +68,8 @@ export function PromiseExplorer({
         <div role="group" aria-label="Filtrer par verdict" className="flex flex-wrap gap-2">
           {[null, ...ASSESSMENTS].map((a) => {
             const on = verdict === a;
-            // Each verdict filter wears its verdict's colours, square like the labels; the
-            // selected one gets an ink outline.
+            // Each verdict filter wears its badge colours, square like the labels; the selected
+            // one turns to the solid square colour.
             const v = a ? VERDICT[a] : null;
             return (
               <button
@@ -80,12 +80,13 @@ export function PromiseExplorer({
                 className={cn(
                   "min-h-10 cursor-pointer rounded-md border-2 px-3.5 text-sm font-semibold",
                   !v && (on ? "border-ink bg-ink text-white" : "border-line-strong bg-white text-ink hover:bg-soft"),
-                  v && on && "outline-2 outline-offset-2 outline-ink",
                   v && !on && "hover:brightness-95",
                 )}
                 style={
                   v
-                    ? { background: v.bg, color: v.fg, borderColor: on || v.ring ? INK : v.bg }
+                    ? on
+                      ? { background: v.square, color: a === "non vérifiable" ? INK : "#FFFFFF", borderColor: v.fg }
+                      : { background: v.bg, color: v.fg, borderColor: v.bg }
                     : undefined
                 }
               >
