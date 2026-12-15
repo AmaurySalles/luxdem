@@ -1203,5 +1203,45 @@ def register_manual_upload_command(
                f"check: {[s.value for s in suspicions] or 'ok'}")
 
 
+@safe_clt
+@typer_app.command()
+def check_read_api_command() -> None:
+    """
+    Call every route of the public read API in-process and print one line per route: status,
+    time and size. Exits 1 if a route that must answer does not (the demo hand-over check).
+    """
+    from time import perf_counter
+
+    from fastapi.testclient import TestClient
+
+    from app.app import app
+
+    client = TestClient(app)
+    topics = client.get("/api/topics").json()
+    logement = next((t for t in topics if t["analysed"]), None)
+    first_statement = logement["statements"][0]["id"] if logement else 0
+    calls = [("GET", "/api/topics", 200), ("GET", "/api/topics/logement", 200),
+             ("GET", f"/api/statements/{first_statement}", 200), ("GET", "/api/laws", 200),
+             ("GET", "/api/laws/8535", 200), ("GET", "/api/questions", 200),
+             ("GET", "/api/questions/etat_des_lieux", 200),
+             ("GET", "/api/search?q=état des lieux", 200), ("GET", "/api/search?q=", 200),
+             ("GET", "/api/laws/0000", 404),
+             ("POST", "/api/feedback", 400), ("GET", "/openapi.json", 200)]
+    failed = 0
+    for method, path, expected in calls:
+        start = perf_counter()
+        response = (client.post(path, json={"target": "x", "kind": "?", "message": "x"})
+                    if method == "POST" else client.get(path))
+        ok = response.status_code == expected
+        failed += not ok
+        body = response.json()
+        size = f"{len(body)} items" if isinstance(body, list) else f"{len(body)} fields"
+        typer.echo(f"{'OK  ' if ok else 'FAIL'} {method:4} {path:36} {response.status_code} "
+                   f"{perf_counter() - start:5.1f}s {size}")
+    typer.echo(f"{len(calls) - failed}/{len(calls)} routes as expected")
+    if failed:
+        raise typer.Exit(1)
+
+
 if __name__ == '__main__':
     typer_app()
