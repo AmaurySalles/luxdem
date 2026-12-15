@@ -18,6 +18,9 @@
   --color-brand-dark: #1e3a8a;
   --color-brand-soft: #eef3ff;
   --color-quote: #fff8e6;
+  /* Logo colours, from the Luxembourg flag. Marks only: too light for body text on white. */
+  --color-lux-red: #ef3340;
+  --color-lux-sky: #00a3e0;
 }
 
 @layer base {
