@@ -139,6 +139,7 @@ class RunOnPodTest(unittest.TestCase):
             parse = next(step.argv[-1] for step in build(pod) if step.name == "parse")
         self.assertIn(f"base_path={POD_DIR} ", parse)
         self.assertIn("> secrets/local.yaml", parse)
+        self.assertIn("mkdir -p secrets data/parse_cache", parse)  # pulled back even when empty
         self.assertIn("db_password: none", POD_SECRETS)
 
 

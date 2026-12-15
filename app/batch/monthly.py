@@ -222,7 +222,10 @@ def pod_steps(month: str, dossiers: list[str], chat_model: ChatModel,
             # not `--relative` with `/./`: macOS openrsync ignores the marker and copies the
             # whole absolute path, so the manifest lands outside data/monthly on the pod
             Step("push manifest", [*rsync, f"{DATA_DIR}/monthly", f"{remote}/data/"]),
-            Step("parse", [*_ssh(pod), f"cd {POD_DIR} && mkdir -p secrets && printf %s "
+            # the worker creates the cache only when it parses: an empty manifest left no
+            # data/parse_cache and the pull below failed (rsync exits 23)
+            Step("parse", [*_ssh(pod), f"cd {POD_DIR} && mkdir -p secrets data/parse_cache && "
+                           f"printf %s "
                            f"{shlex.quote(POD_SECRETS)} > secrets/local.yaml && "
                            f"environment=local base_path={POD_DIR} python3 -m "
                            f"app.methodo.parse_worker supervise --manifest "
