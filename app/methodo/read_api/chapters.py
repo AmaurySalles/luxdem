@@ -24,7 +24,7 @@ from app.methodo.read_api.promises import ANALYSED_CHAPTER
 from app.methodo.read_api.promises import assessment_counts
 from app.methodo.read_api.promises import CHAPTER_NAMES
 from app.methodo.read_api.promises import LOGEMENT_MINISTER
-from app.methodo.read_api.promises import PublicStatement
+from app.methodo.read_api.promises import ListedStatement
 from app.methodo.read_api.promises import slugify
 from app.methodo.read_api.promises import statement_title
 from app.methodo.read_api.promises import SUB_TOPIC_SLUGS
@@ -35,22 +35,23 @@ _MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "ao
 _INSTRUMENT_NONE = "non précisé"
 
 
-def chapter_summaries(statements: list[PublicStatement]) -> list[ChapterSummary]:
-    """The 24 chapters; only the analysed one has counts and squares."""
+def chapter_summaries(statements: list[ListedStatement]) -> list[ChapterSummary]:
+    """The 24 chapters; only the analysed one has counts (of shown verdicts) and squares."""
+    analysed = any(s.shown for s in statements)
     return [ChapterSummary(slug=slugify(name), name=name,
                            minister=LOGEMENT_MINISTER if name == ANALYSED_CHAPTER else None,
-                           analysed=name == ANALYSED_CHAPTER and bool(statements),
+                           analysed=name == ANALYSED_CHAPTER and analysed,
                            counts=(assessment_counts(statements)
-                                   if name == ANALYSED_CHAPTER and statements else None),
+                                   if name == ANALYSED_CHAPTER and analysed else None),
                            statements=[_square(s) for s in statements]
                            if name == ANALYSED_CHAPTER else [])
             for name in CHAPTER_NAMES]
 
 
 def chapter_detail(session: Session, slug: str,
-                   statements: list[PublicStatement]) -> ChapterDetail | None:
+                   statements: list[ListedStatement]) -> ChapterDetail | None:
     """The analysed chapter's page; None for an unknown slug or a chapter with no verdicts."""
-    if slug != slugify(ANALYSED_CHAPTER) or not statements:
+    if slug != slugify(ANALYSED_CHAPTER) or not any(s.shown for s in statements):
         return None
     laws = law_list(session, statements)
     return ChapterDetail(
@@ -64,26 +65,30 @@ def chapter_detail(session: Session, slug: str,
                     if (of_topic := [s for s in statements if s.sub_topic is topic])],
         statements=[StatementCard(id=s.statement.id, title=statement_title(s.statement),
                                   text=s.statement.text, assessment=s.assessment,
-                                  sub_topic=sub_topic_name(s.sub_topic),
-                                  law_count=len(s.result.dossiers))
+                                  review=s.review, sub_topic=sub_topic_name(s.sub_topic),
+                                  law_count=len(s.result.dossiers) if s.shown else 0)
                     for s in statements],
         laws=laws, law_total=len(laws))
 
 
 def statement_detail(session: Session, vectorstore: Chroma, statement_id: int,
-                     statements: list[PublicStatement], coalition_url: str | None,
+                     statements: list[ListedStatement], coalition_url: str | None,
                      ) -> StatementDetail | None:
-    """A public promise's page; None if it is unknown or its verdict is not public."""
+    """
+    A listed promise's page, None if it is unknown. A verdict not shown leaves the conclusion
+    null and the analysis, gaps and laws empty; the page then cites the agreement only.
+    """
     public = next((s for s in statements if s.statement.id == statement_id), None)
     if public is None:
         return None
     result = public.result
-    numbers = [c.number for c in result.dossiers]
+    shown_dossiers = result.dossiers if public.shown else []
     dossiers = {d.number: d for d in session.exec(select(Dossier).where(
-        Dossier.number.in_(numbers)))}
-    texts = [result.conclusion, result.analysis_text, *result.gaps_identified,
-             *(c.contribution for c in result.dossiers)]
-    cited = dict.fromkeys(pid for text in texts for pid in find_citations(text))
+        Dossier.number.in_([c.number for c in shown_dossiers])))}
+    texts = ([result.conclusion, result.analysis_text, *result.gaps_identified,
+              *(c.contribution for c in shown_dossiers)] if public.shown else [])
+    cited = dict.fromkeys([public.statement.passage_id,
+                           *(pid for text in texts for pid in find_citations(text))])
     passages = [p for p in result.passages if p.id in cited]
     engagement, verifiability = public.statement.engagement, public.statement.verifiability
     return StatementDetail(
@@ -96,17 +101,18 @@ def statement_detail(session: Session, vectorstore: Chroma, statement_id: int,
         engagement="fort" if engagement >= 0.67 else "moyen" if engagement >= 0.34 else "faible",
         verifiability=("forte" if verifiability >= 0.67
                        else "moyenne" if verifiability >= 0.34 else "faible"),
-        assessment=public.assessment, reviewed_at=public.generated_at.isoformat(),
-        conclusion=result.conclusion, analysis=[result.analysis_text],
-        gaps=result.gaps_identified,
+        assessment=public.assessment, review=public.review,
+        conclusion=result.conclusion if public.shown else None,
+        analysis=[result.analysis_text] if public.shown else [],
+        gaps=result.gaps_identified if public.shown else [],
         laws=[LawContribution(**law_card(session, dossiers[c.number]).model_dump(),
                               contribution=c.contribution)
-              for c in result.dossiers if c.number in dossiers],
+              for c in shown_dossiers if c.number in dossiers],
         passages=read_api_passages(session, vectorstore, passages, coalition_url),
         model=public.model_used, documents_consulted=len(result.candidates_considered))
 
 
-def _square(statement: PublicStatement) -> StatementSquare:
+def _square(statement: ListedStatement) -> StatementSquare:
     return StatementSquare(id=statement.statement.id, assessment=statement.assessment,
                            title=statement_title(statement.statement))
 

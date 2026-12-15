@@ -1,8 +1,9 @@
 """
 Promises (per-promise verdicts) for the public read API: chapters, sub-topics and statements.
 
-NOTE: only verdicts that pass the automatic source check are public (Darius, 2026-12-15), and
-only the Logement chapter is analysed for the demo; the other chapters list with no counts.
+NOTE: every judged promise of the beta's housing sub-sections is listed; only a verdict that
+passes the automatic source check is shown, the others read « verdict à venir » (Darius,
+2026-12-15). Only the Logement chapter is analysed for the demo; the others have no counts.
 """
 import re
 import unicodedata
@@ -20,6 +21,7 @@ from app.db_model.tables.verdict_per_promise.coalition_statement import Coalitio
 from app.domain_model import BetaTopic
 from app.domain_model import StatementAssessment
 from app.domain_model.read_api import AssessmentCounts
+from app.domain_model.read_api import Review
 from app.methodo.read_api.auto_check import statement_check
 from app.methodo.verdict_per_promise.analyzer import StatementVerdictResult
 
@@ -72,15 +74,27 @@ _TITLE_LENGTH = 90
 
 
 @dataclass(frozen=True)
-class PublicStatement:
-    """A Statement whose verdict passed the automatic check, with what its pages need."""
+class ListedStatement:
+    """A judged Statement of the demo, with its verdict when that passed the automatic check."""
     statement: CoalitionStatement
     topic: CoalitionTopic
     sub_topic: BetaTopic
     result: StatementVerdictResult
-    assessment: StatementAssessment
+    shown: bool  # the verdict passed the automatic source check
+    stored_assessment: StatementAssessment | None
     model_used: str
     generated_at: datetime
+
+    @property
+    def assessment(self) -> StatementAssessment | None:
+        """The verdict's assessment, None (« verdict à venir ») unless it is shown."""
+        return self.stored_assessment if self.shown else None
+
+    @property
+    def review(self) -> Review | None:
+        return (Review(level="auto", organisation=None,
+                       reviewed_at=self.generated_at.date().isoformat())
+                if self.shown else None)
 
 
 def slugify(name: str) -> str:
@@ -100,30 +114,23 @@ def statement_title(statement: CoalitionStatement) -> str:
     return first[:_TITLE_LENGTH].rsplit(" ", 1)[0] + " …"
 
 
-def public_statements(session: Session) -> list[PublicStatement]:
-    """
-    Statements of the beta's housing sub-sections whose verdict passes the check, in reading
-    order.
-    """
+def listed_statements(session: Session) -> list[ListedStatement]:
+    """Judged statements of the beta's housing sub-sections, in reading order."""
     topics = {t.id: t for t in retrieve_coalition_topics(session, [ANALYSED_CHAPTER])}
     statements = retrieve_coalition_statements(session, list(topics))
     verdicts = retrieve_statement_verdicts(session, [s.id for s in statements])
-    public = []
+    listed = []
     for statement in statements:
         stored = verdicts.get(statement.id)
-        if stored is None or stored.assessment is None:
+        sub_topic = sub_topic_of(topics[statement.topic_id])
+        if stored is None or sub_topic is None:
             continue
         result = StatementVerdictResult.model_validate_json(stored.result_json)
-        if statement_check(result):
-            continue
-        topic = topics[statement.topic_id]
-        sub_topic = sub_topic_of(topic)
-        if sub_topic is None:
-            continue
-        public.append(PublicStatement(statement, topic, sub_topic, result,
-                                      stored.assessment, stored.model_used,
+        shown = stored.assessment is not None and not statement_check(result)
+        listed.append(ListedStatement(statement, topics[statement.topic_id], sub_topic, result,
+                                      shown, stored.assessment, stored.model_used,
                                       stored.generated_at))
-    return public
+    return listed
 
 
 def sub_topic_of(topic: CoalitionTopic) -> BetaTopic | None:
@@ -131,8 +138,9 @@ def sub_topic_of(topic: CoalitionTopic) -> BetaTopic | None:
     return SUB_TOPICS.get(topic.heading_path.split(" > ", 1)[-1])
 
 
-def assessment_counts(statements: list[PublicStatement]) -> AssessmentCounts:
-    counts = Counter(s.assessment.value for s in statements)
+def assessment_counts(statements: list[ListedStatement]) -> AssessmentCounts:
+    """Counts of the shown verdicts only."""
+    counts = Counter(s.assessment.value for s in statements if s.assessment)
     return AssessmentCounts.model_validate({a.value: counts[a.value]
                                             for a in StatementAssessment})
 

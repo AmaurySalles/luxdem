@@ -2,7 +2,7 @@
 Laws (dossiers) for the public read API: the housing list and any dossier's page.
 
 NOTE: the list is the housing dossiers (sent to the Commission du Logement) plus those a
-public Logement promise rests on; a page is served for any dossier with a summary, so
+shown Logement verdict rests on; a page is served for any dossier with a summary, so
 search never links to a missing page (Darius, 2026-12-15). Pages carry official facts only;
 the ONH box comes from the per-law verdict, and only when it passes the automatic check.
 """
@@ -31,7 +31,7 @@ from app.methodo.dossier_record import dossier_record
 from app.methodo.dossier_record import DossierRecord
 from app.methodo.read_api.auto_check import law_check
 from app.methodo.read_api.promises import ANALYSED_CHAPTER
-from app.methodo.read_api.promises import PublicStatement
+from app.methodo.read_api.promises import ListedStatement
 from app.methodo.read_api.promises import statement_title
 from app.methodo.read_api.promises import sub_topic_name
 from app.methodo.text_stage import text_stage
@@ -56,10 +56,10 @@ def housing_dossiers(session: Session) -> list[Dossier]:
     return list(session.exec(query).all())
 
 
-def law_list(session: Session, statements: list[PublicStatement]) -> list[LawCard]:
-    """Housing dossiers and the dossiers public promises rest on, newest number first."""
+def law_list(session: Session, statements: list[ListedStatement]) -> list[LawCard]:
+    """Housing dossiers and the dossiers shown verdicts rest on, newest number first."""
     numbers = {d.number for d in housing_dossiers(session)}
-    numbers |= {c.number for s in statements for c in s.result.dossiers}
+    numbers |= {c.number for s in statements if s.shown for c in s.result.dossiers}
     dossiers = session.exec(select(Dossier).where(Dossier.number.in_(numbers))).all()
     return sorted((law_card(session, d) for d in dossiers), key=lambda c: c.number, reverse=True)
 
@@ -74,7 +74,7 @@ def law_card(session: Session, dossier: Dossier, record: DossierRecord | None = 
 
 
 def law_detail(session: Session, number: str,
-               statements: list[PublicStatement]) -> LawDetail | None:
+               statements: list[ListedStatement]) -> LawDetail | None:
     """The law page of dossier `number`, None if it is unknown or has no summary."""
     dossier = session.exec(select(Dossier).where(Dossier.number == number)).first()
     if dossier is None:
@@ -93,7 +93,8 @@ def law_detail(session: Session, number: str,
         statements=[LinkedStatement(id=s.statement.id, title=statement_title(s.statement),
                                     chapter=ANALYSED_CHAPTER,
                                     sub_topic=sub_topic_name(s.sub_topic))
-                    for s in statements if number in {c.number for c in s.result.dossiers}],
+                    for s in statements
+                    if s.shown and number in {c.number for c in s.result.dossiers}],
         votes=_votes(record.ballots), official_url=record.chd_url)
 
 

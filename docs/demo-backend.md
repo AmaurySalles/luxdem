@@ -15,7 +15,7 @@ A bundle: one folder, `<stamp>/`, about 2 GB.
 | `keyword_index.sqlite` | The keyword index, for search |
 | `manifest.json` | The checksums of each file and the pinned embedding model |
 
-Only verdicts and answers that pass the automatic source check are served. Each one has the status « vérifié automatiquement — revue d'expert en attente ».
+Only verdicts and answers that pass the automatic source check are served. A shown verdict has `review: { level: "auto", organisation: null }` (« vérifié automatiquement — revue d'expert en attente »). A promise whose verdict did not pass is still listed, with `assessment`, `review` and `conclusion` set to `null` (« verdict à venir »).
 
 ## Before you start
 
@@ -54,7 +54,7 @@ The backend refuses the bundle if your embedding model has another digest. Searc
    ```
    docker exec luxdem_backend python3 -m app.typer_app check-read-api-command
    ```
-   Expected: `12/12 routes as expected`. The first search can take up to 30 seconds.
+   Expected: `12/12 routes as expected`.
 7. Point the front end at the backend. Add these lines to `.env`:
    ```
    luxdem_api_url=http://luxdem_backend:80
@@ -74,10 +74,11 @@ Remove `luxdem_api_url` from `.env`, then run `docker compose --profile web up -
 
 | Topic | Detail |
 | --- | --- |
-| Review status | The backend knows each verdict's status. When `types.ts` has a field for it, tell Darius the field names. The backend will send it. |
+| Review status | `review` follows #176: `level` is `"auto"` for every shown verdict today. `"expert"` with `organisation` comes after an observatory review. |
+| Questions | The « état des lieux » answer is hidden for now: it cites none of its expected sources. `/api/questions` is empty and `/api/questions/etat-des-lieux` returns 404. |
 | Law summaries | `summary` is Markdown (for example `**Résumé…**`). Render it as Markdown. |
 | Passage pages | `page` is always `null`: the parsed chunks have no page number. |
 | Coalition citations | `official_url` is the official PDF on gouvernement.lu. |
 | Laws without an author | `author` is `""` when the source gives no clean name (for example, some proposals with several authors). |
 | ONH box | `onh` is `null` when the law's verdict did not pass the automatic check. |
-| Feedback | Stored in `verdict_feedback`. The `target` goes in the `dossier_number` column until the table gets a `target` column. |
+| Feedback | Stored in `site_feedback` (from #177). The API creates the table at start. |

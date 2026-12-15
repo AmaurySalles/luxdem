@@ -20,6 +20,11 @@ from app.methodo.read_api.auto_check import answer_check
 QUESTION_CATEGORY = "Logement"  # the one category of the demo's questions
 
 
+def question_slug(qid: str) -> str:
+    """The id the front end links: 'etat_des_lieux' -> 'etat-des-lieux'."""
+    return qid.replace("_", "-")
+
+
 @dataclass(frozen=True)
 class PublicAnswer:
     summary: QuestionSummary
@@ -47,7 +52,8 @@ def public_answers(session: Session) -> list[PublicAnswer]:
         order = dict.fromkeys(pid for part in parts if part.answer
                               for pid in find_citations(part.answer))
         public.append(PublicAnswer(
-            QuestionSummary(id=question.qid, question=question.text, category=QUESTION_CATEGORY),
+            QuestionSummary(id=question_slug(question.qid), question=question.text,
+                            category=QUESTION_CATEGORY),
             parts, [by_id[pid] for pid in order if pid in by_id],
             stored.generated_at.isoformat()))
     return public

@@ -1,7 +1,10 @@
 """
 Main entry point of the solution.
 """
+from contextlib import asynccontextmanager
+
 import uvicorn
+from ecodev_core import engine
 from fastapi import FastAPI
 from fastapi import Request
 from fastapi.exception_handlers import request_validation_exception_handler
@@ -9,10 +12,19 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.db_model import SiteFeedback
 from app.routers.analysis import router as analysis_router
 from app.routers.read_api import router as read_api_router
 
-app = FastAPI()
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    """The feedback table the read API writes, created on a DB restored from a bundle dump."""
+    SiteFeedback.__table__.create(engine, checkfirst=True)
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=['*'],

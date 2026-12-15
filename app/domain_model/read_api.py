@@ -41,9 +41,16 @@ class Passage(BaseModel):
     quote: str
 
 
+class Review(BaseModel):
+    """Who checked a verdict: `auto` (the automatic source check) or an `expert` observatory."""
+    level: Literal["auto", "expert"]
+    organisation: str | None
+    reviewed_at: str  # ISO date
+
+
 class StatementSquare(BaseModel):
     id: int
-    assessment: StatementAssessment
+    assessment: StatementAssessment | None  # None: « verdict à venir »
     title: str
 
 
@@ -60,7 +67,8 @@ class StatementCard(BaseModel):
     id: int
     title: str
     text: str
-    assessment: StatementAssessment
+    assessment: StatementAssessment | None
+    review: Review | None
     sub_topic: str
     law_count: int
 
@@ -110,9 +118,9 @@ class StatementDetail(BaseModel):
     instrument: str
     engagement: Engagement
     verifiability: Verifiability
-    assessment: StatementAssessment
-    reviewed_at: str
-    conclusion: str
+    assessment: StatementAssessment | None
+    review: Review | None
+    conclusion: str | None  # None with `assessment`; `analysis`, `gaps` and `laws` are then []
     analysis: list[str]
     gaps: list[str]
     laws: list[LawContribution]

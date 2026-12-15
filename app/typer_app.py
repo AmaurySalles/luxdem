@@ -1216,31 +1216,31 @@ def check_read_api_command() -> None:
 
     from app.app import app
 
-    client = TestClient(app)
-    topics = client.get("/api/topics").json()
-    logement = next((t for t in topics if t["analysed"]), None)
-    first_statement = logement["statements"][0]["id"] if logement else 0
-    questions = client.get("/api/questions").json()
-    question = (f"/api/questions/{questions[0]['id']}", 200) if questions else (
-        "/api/questions/etat_des_lieux", 404)  # no public answer: the page must be a 404
-    calls = [("GET", "/api/topics", 200), ("GET", "/api/topics/logement", 200),
-             ("GET", f"/api/statements/{first_statement}", 200), ("GET", "/api/laws", 200),
-             ("GET", "/api/laws/8535", 200), ("GET", "/api/questions", 200),
-             ("GET", *question),
-             ("GET", "/api/search?q=état des lieux", 200), ("GET", "/api/search?q=", 200),
-             ("GET", "/api/laws/0000", 404),
-             ("POST", "/api/feedback", 400), ("GET", "/openapi.json", 200)]
-    failed = 0
-    for method, path, expected in calls:
-        start = perf_counter()
-        response = (client.post(path, json={"target": "x", "kind": "?", "message": "x"})
-                    if method == "POST" else client.get(path))
-        ok = response.status_code == expected
-        failed += not ok
-        body = response.json()
-        size = f"{len(body)} items" if isinstance(body, list) else f"{len(body)} fields"
-        typer.echo(f"{'OK  ' if ok else 'FAIL'} {method:4} {path:36} {response.status_code} "
-                   f"{perf_counter() - start:5.1f}s {size}")
+    with TestClient(app) as client:  # runs the app's startup (the feedback table)
+        topics = client.get("/api/topics").json()
+        logement = next((t for t in topics if t["analysed"]), None)
+        first_statement = logement["statements"][0]["id"] if logement else 0
+        questions = client.get("/api/questions").json()
+        question = (f"/api/questions/{questions[0]['id']}", 200) if questions else (
+            "/api/questions/etat-des-lieux", 404)  # no public answer: the page must be a 404
+        calls = [("GET", "/api/topics", 200), ("GET", "/api/topics/logement", 200),
+                 ("GET", f"/api/statements/{first_statement}", 200), ("GET", "/api/laws", 200),
+                 ("GET", "/api/laws/8535", 200), ("GET", "/api/questions", 200),
+                 ("GET", *question),
+                 ("GET", "/api/search?q=état des lieux", 200), ("GET", "/api/search?q=", 200),
+                 ("GET", "/api/laws/0000", 404),
+                 ("POST", "/api/feedback", 400), ("GET", "/openapi.json", 200)]
+        failed = 0
+        for method, path, expected in calls:
+            start = perf_counter()
+            response = (client.post(path, json={"target": "x", "kind": "?", "message": "x"})
+                        if method == "POST" else client.get(path))
+            ok = response.status_code == expected
+            failed += not ok
+            body = response.json()
+            size = f"{len(body)} items" if isinstance(body, list) else f"{len(body)} fields"
+            typer.echo(f"{'OK  ' if ok else 'FAIL'} {method:4} {path:36} {response.status_code} "
+                       f"{perf_counter() - start:5.1f}s {size}")
     typer.echo(f"{len(calls) - failed}/{len(calls)} routes as expected")
     if failed:
         raise typer.Exit(1)
