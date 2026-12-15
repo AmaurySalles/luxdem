@@ -30,19 +30,22 @@ export function Waffle({
   squares,
   size = 14,
   linked = false,
+  tone = "strong",
   className,
 }: {
   squares: StatementSquare[];
   size?: number;
   linked?: boolean;
+  /** "pastel": the badge background, with a faint edge in the badge text colour. */
+  tone?: "strong" | "pastel";
   className?: string;
 }) {
-  const style = (s: StatementSquare) => ({
-    width: size,
-    height: size,
-    background: VERDICT[s.assessment].square,
-    boxShadow: ringShadow(s.assessment),
-  });
+  const style = (s: StatementSquare) => {
+    const v = VERDICT[s.assessment];
+    return tone === "pastel"
+      ? { width: size, height: size, background: v.bg, boxShadow: `inset 0 0 0 1px ${v.fg}40` }
+      : { width: size, height: size, background: v.square, boxShadow: ringShadow(s.assessment) };
+  };
   if (!linked) {
     // Inside a card link: the squares are decoration for screen readers, hover only.
     return (
@@ -62,7 +65,7 @@ export function Waffle({
           <Link
             href={`/promesses/${s.id}`}
             aria-label={`${s.title} : ${VERDICT[s.assessment].label}`}
-            className="group relative flex rounded-[2px]"
+            className="group relative flex rounded-[2px] hover:outline-2 hover:outline-offset-1 hover:outline-ink"
           >
             <span
               className="rounded-[2px] transition-transform group-hover:scale-125 group-focus-visible:scale-125"
