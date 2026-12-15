@@ -6,12 +6,7 @@ import { Breadcrumb, PageShell } from "@/components/page-shell";
 import { PromiseExplorer } from "@/components/promise-explorer";
 import { StatusTotals } from "@/components/status-totals";
 import { api } from "@/lib/api";
-import { plural } from "@/lib/utils";
-
-export async function generateStaticParams() {
-  const chapters = await api.listChapters();
-  return chapters.filter((c) => c.analysed).map((c) => ({ slug: c.slug }));
-}
+import { formatDate, plural } from "@/lib/utils";
 
 export async function generateMetadata({ params }: PageProps<"/chapitres/[slug]">): Promise<Metadata> {
   const chapter = await api.getChapter((await params).slug);
@@ -30,7 +25,7 @@ export default async function ChapterPage({ params }: PageProps<"/chapitres/[slu
           <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-muted">Chapitre de l’accord de coalition</span>
           <h1 className="text-[44px] font-extrabold leading-[1.1] tracking-[-0.025em]">{chapter.name}</h1>
           <span className="text-base text-muted">
-            {chapter.minister} · {plural(chapter.statements.length, "promesse")} · mis à jour le {chapter.updated_at}
+            {chapter.minister} · {plural(chapter.statements.length, "promesse")} · mis à jour le {formatDate(chapter.updated_at)}
           </span>
         </div>
         <p className="mb-6 max-w-[760px] text-lg leading-normal text-body">

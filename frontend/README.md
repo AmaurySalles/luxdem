@@ -33,6 +33,12 @@ Every page reads through `LuxdemApi` (`src/lib/api/contract.ts`). It has two imp
 - `mock.ts` serves the fixtures.
 - `http.ts` calls the FastAPI read routes from the design doc: `GET /api/topics`, `/api/topics/{slug}`, `/api/statements/{id}`, `/api/laws`, `/api/laws/{number}`, `/api/questions`, `/api/questions/{id}`, `/api/search?q=`, `POST /api/feedback`.
 
-Set `LUXDEM_API_URL` (for example `http://luxdem_backend:80`) to switch to the HTTP one. Only the Next.js server calls the backend. The browser calls this app's own `/api/search` and `/api/feedback`, so the backend needs no CORS for it.
+Set `LUXDEM_API_URL` (for example `http://luxdem_backend:80`) to switch to the HTTP one. The server reads it per request, not at build. So one build (or one Docker image) serves the fixtures when the variable is unset and the real API when it is set: restart the server to switch, no rebuild. Only the Next.js server calls the backend. The browser calls this app's own `/api/search` and `/api/feedback`, so the backend needs no CORS for it.
 
 The response shapes are in `src/lib/api/types.ts`. When the routes exist, run `npm run gen:api` to generate `schema.d.ts` from FastAPI's `/openapi.json` and replace the hand-written types.
+
+## Verdicts and reviews
+
+- A promise is listed even when no verdict passed the automatic source check. Then `assessment`, `review` and `conclusion` are `null`, and the page says "Verdict à venir".
+- `review.level` is `auto` (shown as "Vérifié automatiquement — revue d’expert en attente") or `expert` (shown as "Revu par l’ONH", from `review.organisation`). `review.reviewed_at` is an ISO date.
+- A coalition passage links to the agreement's PDF on gouvernement.lu. The link opens at the cited page (`#page=N`).

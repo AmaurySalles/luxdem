@@ -80,13 +80,20 @@ export const LAW_PASSAGES: Passage[] = [
   },
 ];
 
-/** The agreement's passage behind a promise. Its quote is LuxDem's restatement in the demo. */
+/** Official PDF of the coalition agreement 2023-2028, as linked from gouvernement.lu. */
+export const COALITION_PDF =
+  "https://gouvernement.lu/dam-assets/documents/dossier/formation-gouvernement-2023/accord-coalition.pdf";
+
+/**
+ * The agreement's passage behind a promise. Its quote is LuxDem's restatement in the demo,
+ * and its page is approximate.
+ */
 export function coalitionPassage(id: number, quote: string, page: number): Passage {
   return {
     id: `coal-${id}`,
     kind: "coalition",
     document_title: "Accord de coalition 2023-2028 · Logement",
-    official_url: "https://gouvernement.lu/fr/publications/accord-coalition/2023-2028.html",
+    official_url: COALITION_PDF,
     page,
     quote,
   };

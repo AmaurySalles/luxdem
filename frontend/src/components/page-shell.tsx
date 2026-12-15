@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { DemoBanner } from "./demo-banner";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader, type NavKey } from "./site-header";
@@ -6,7 +7,9 @@ import { SiteHeader, type NavKey } from "./site-header";
 export function PageShell({ active, children }: { active?: NavKey; children: React.ReactNode }) {
   return (
     <>
-      <DemoBanner />
+      <Suspense>
+        <DemoBanner />
+      </Suspense>
       <SiteHeader active={active} />
       {children}
       <SiteFooter />

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { LawCard } from "@/lib/api/types";
 import { STAGE_SHORT } from "@/lib/verdict";
+import { formatDate } from "@/lib/utils";
 
 export function LawLink({ law, cta }: { law: LawCard; cta?: string }) {
   return (
@@ -11,7 +12,7 @@ export function LawLink({ law, cta }: { law: LawCard; cta?: string }) {
       <strong className="text-[15px]">Projet de loi n° {law.number}</strong>
       <span className="text-sm leading-snug text-muted">
         {law.title} · {STAGE_SHORT[law.stage]}
-        {law.stage_date ? ` le ${law.stage_date}` : ""}
+        {law.stage_date ? ` le ${formatDate(law.stage_date)}` : ""}
       </span>
       {cta && <span className="mt-1 text-sm font-semibold text-brand">{cta}</span>}
     </Link>
