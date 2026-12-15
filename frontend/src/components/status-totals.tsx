@@ -10,7 +10,7 @@ export function StatusTotals({ counts, plain = false, className }: { counts: Ass
       <div className={cn("flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-body", className)}>
         {ASSESSMENTS.map((a) => (
           <span key={a} className="inline-flex items-center gap-1.5">
-            <span aria-hidden className="size-2.5 rounded-[2px]" style={{ background: VERDICT[a].square, boxShadow: ringShadow(a) }} />
+            <span aria-hidden className="size-2.5 rounded-[2px]" style={{ background: VERDICT[a].mid, boxShadow: ringShadow(a) }} />
             {VERDICT[a].short} : {counts[a]}
           </span>
         ))}

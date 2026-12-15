@@ -48,7 +48,7 @@ export function PromiseExplorer({
                   <strong className="text-[17px] leading-snug underline-offset-2 hover:underline">{t.name}</strong>
                   <span className="whitespace-nowrap font-mono text-[13px] text-muted">{plural(t.statements.length, "promesse")}</span>
                 </button>
-                <Waffle squares={t.statements} size={22} linked tone="mid" />
+                <Waffle squares={t.statements} size={22} linked />
               </div>
             );
           })}

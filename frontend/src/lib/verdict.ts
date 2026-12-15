@@ -5,7 +5,7 @@ interface VerdictStyle {
   short: string;
   /** Square colour in the tracker grids. */
   square: string;
-  /** Lighter square, halfway between `square` and `bg`: the chapter page's sub-topic grids. */
+  /** Lighter square, halfway between `square` and `bg`: every tracker grid and its legend. */
   mid: string;
   bg: string;
   fg: string;

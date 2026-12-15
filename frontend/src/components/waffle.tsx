@@ -30,7 +30,7 @@ export function Waffle({
   squares,
   size = 14,
   linked = false,
-  tone = "strong",
+  tone = "mid",
   className,
 }: {
   squares: StatementSquare[];
