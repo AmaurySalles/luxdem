@@ -29,6 +29,7 @@ import logging
 if TYPE_CHECKING:
     from langchain_chroma import Chroma
     from ollama import Client
+    from sqlalchemy.sql.elements import ColumnElement
 
 logging.getLogger('docling').setLevel(logging.WARNING)
 logging.getLogger('httpcore').setLevel(logging.WARNING)
@@ -488,6 +489,7 @@ def cleanup_stale_chunks_command(
 def summarize_laws_command(
     limit: int = typer.Option(None, help="Max number of dossiers to summarize"),
     workers: int = typer.Option(1, help="Summaries generated at once (pod: OLLAMA_NUM_PARALLEL)"),
+    numbers: list[str] = typer.Argument(None, help="Dossier numbers (default: all dossiers)"),
 ) -> None:
     """
     Generate summaries for all dossiers lacking one from the pinned chat model (#98).
@@ -496,7 +498,9 @@ def summarize_laws_command(
     from app.db_model.tables.dossier import Dossier
     from app.methodo.summarizer import get_or_generate_law_summary
 
-    _summarize_all(Dossier, get_or_generate_law_summary, lambda d: f"#{d.number}", limit, workers)
+    where = Dossier.number.in_(numbers) if numbers else None
+    _summarize_all(Dossier, get_or_generate_law_summary, lambda d: f"#{d.number}", limit, workers,
+                   where)
 
 
 @safe_clt
@@ -526,6 +530,7 @@ def _summarize_all(model: type[SQLModel],
                    label: Callable[[SQLModel], str],
                    limit: int | None,
                    workers: int,
+                   where: "ColumnElement[bool] | None" = None,
                    ) -> None:
     """
     Summarize every `model` row (dossiers or ONH publications); cached summaries from the pinned model are kept.
@@ -544,7 +549,8 @@ def _summarize_all(model: type[SQLModel],
     client = get_local_llm_client()
     vectorstore = get_create_chroma_vectorstore(model=OLLAMA_EMBEDDING_MODEL)
     with Session(engine) as session:
-        docs = {doc.id: label(doc) for doc in session.exec(select(model).limit(limit))}
+        query = select(model) if where is None else select(model).where(where)
+        docs = {doc.id: label(doc) for doc in session.exec(query.limit(limit))}
 
     def summarize(doc_id: int) -> int:
         with Session(engine) as worker_session:

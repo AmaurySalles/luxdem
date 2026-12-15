@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from app.batch.monthly import _ssh
 from app.batch.monthly import ChatModel
+from app.batch.monthly import chat_steps
 from app.batch.monthly import POD_DIR
 from app.batch.monthly import POD_SECRETS
 from app.batch.monthly import pod_steps
@@ -101,6 +102,15 @@ class RunOnPodTest(unittest.TestCase):
         self.assertEqual(depot[-2:], ["8786", "8073"])
         depot = next(step.argv for step in unscoped if step.name == "embed dépôts")
         self.assertEqual(depot[-1], "insert-dossier-embedings-command")
+
+    def test_law_summaries_read_only_the_run_dossiers_when_given(self) -> None:
+        with self.lease as pod:
+            scoped = chat_steps(["8786"], ["8786", "8073"])(pod)
+            unscoped = chat_steps(["8786"])(pod)
+        laws = next(step.argv for step in scoped if step.name == "summarize laws")
+        self.assertEqual(laws[-2:], ["8786", "8073"])
+        laws = next(step.argv for step in unscoped if step.name == "summarize laws")
+        self.assertEqual(laws[-2:], ["--workers", "4"])
 
     def test_document_step_never_runs_without_dossier_numbers(self) -> None:
         chat_model = ChatModel(name="m:1", digest="abc")

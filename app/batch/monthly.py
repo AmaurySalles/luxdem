@@ -240,11 +240,17 @@ def pod_steps(month: str, dossiers: list[str], chat_model: ChatModel,
     return build
 
 
-def chat_steps(analyse: list[str]) -> Callable[[PodInfo], list[Step]]:
-    """Summaries, then per-law verdicts, with the pinned chat model on the pod."""
+def chat_steps(analyse: list[str],
+               scope: list[str] | None = None) -> Callable[[PodInfo], list[Step]]:
+    """
+    Summaries, then per-law verdicts, with the pinned chat model on the pod.
+
+    NOTE: `scope` (the run's `--dossiers`) limits the law summaries. Without it every dossier
+    lacking a summary is summarized, including new ones with nothing embedded yet.
+    """
     def build(pod: PodInfo) -> list[Step]:
         steps = [Step("summarize laws", [*BACKEND, "summarize-laws-command",
-                                         "--workers", str(SUMMARY_WORKERS)]),
+                                         "--workers", str(SUMMARY_WORKERS), *(scope or [])]),
                  Step("summarize ONH", [*BACKEND, "summarize-onh-command",
                                         "--workers", str(SUMMARY_WORKERS)])]
         if analyse:
@@ -266,7 +272,7 @@ def monthly_run(args: argparse.Namespace) -> int:
     lease = PodLease(RunpodCli(), PodSpec(name=f"luxdem-{month}", image=args.image,
                                           gpu_id=args.gpu_id))
     outcome = run_on_pod(lease, pod_steps(month, dossiers, chat_model, args.dossiers),
-                         chat_steps(analyse),
+                         chat_steps(analyse, args.dossiers),
                          stream, ssh_tunnel)
     record = [*BACKEND, "record-monthly-run-command", relative,
               "--started-at", f"{outcome.started_at:%Y-%m-%dT%H:%M:%S}",
