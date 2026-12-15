@@ -1220,10 +1220,13 @@ def check_read_api_command() -> None:
     topics = client.get("/api/topics").json()
     logement = next((t for t in topics if t["analysed"]), None)
     first_statement = logement["statements"][0]["id"] if logement else 0
+    questions = client.get("/api/questions").json()
+    question = (f"/api/questions/{questions[0]['id']}", 200) if questions else (
+        "/api/questions/etat_des_lieux", 404)  # no public answer: the page must be a 404
     calls = [("GET", "/api/topics", 200), ("GET", "/api/topics/logement", 200),
              ("GET", f"/api/statements/{first_statement}", 200), ("GET", "/api/laws", 200),
              ("GET", "/api/laws/8535", 200), ("GET", "/api/questions", 200),
-             ("GET", "/api/questions/etat_des_lieux", 200),
+             ("GET", *question),
              ("GET", "/api/search?q=état des lieux", 200), ("GET", "/api/search?q=", 200),
              ("GET", "/api/laws/0000", 404),
              ("POST", "/api/feedback", 400), ("GET", "/openapi.json", 200)]

@@ -1,6 +1,7 @@
 """
 Citizen questions for the public read API: the curated questions (eval/questions/*.yaml) whose
-stored answer passes the automatic check. The demo has one: « état des lieux ».
+stored answer passes the automatic check and cites at least one of its expected sources. The
+demo has one: « état des lieux ».
 """
 from dataclasses import dataclass
 
@@ -13,6 +14,7 @@ from app.methodo.evidence import find_citations
 from app.methodo.evidence import Passage
 from app.methodo.question_answer import CitedAnswer
 from app.methodo.question_eval import load_questions
+from app.methodo.question_eval import score_answer
 from app.methodo.read_api.auto_check import answer_check
 
 QUESTION_CATEGORY = "Logement"  # the one category of the demo's questions
@@ -34,7 +36,9 @@ def public_answers(session: Session) -> list[PublicAnswer]:
         if stored is None:
             continue
         answer = CitedAnswer.model_validate_json(stored.result_json)
-        if answer_check(answer):
+        # a curated question has ground truth: an answer citing none of it is off the point,
+        # however well its words match its passages (« état des lieux », Darius 2026-12-15)
+        if answer_check(answer) or not score_answer(answer, question).cited_sources:
             continue
         parts = [QuestionPart(heading=part.sub_question.question,
                               answer=None if part.abstains else part.answer)
