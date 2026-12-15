@@ -36,7 +36,7 @@ DB_DUMP_FILE = "db.dump"
 # Written on the beta server only (testers, sessions, feedback, #108): the publish dump
 # leaves them out (`pg_dump --exclude-table`), so a restore never drops them.
 SERVER_OWNED_TABLES = ("app_user", "app_right", "app_activity", "token_banlist",
-                       "verdict_feedback")
+                       "verdict_feedback", "site_feedback")
 _HASH_BLOCK_BYTES = 1 << 20
 _PAGE_SIZE = 5000  # chunks per Chroma read while indexing
 

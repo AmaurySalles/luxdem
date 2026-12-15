@@ -30,6 +30,7 @@ from app.db_model.tables.dossier_page import DossierDocument
 from app.db_model.tables.dossier_page import DossierRapporteur
 from app.db_model.tables.dossier_page import VoteBulletin
 from app.db_model.tables.dossier_summary import DossierSummary
+from app.db_model.tables.site_feedback import SiteFeedback
 from app.db_model.tables.verdict_per_law.dossier_verdict import DossierVerdict
 from app.db_model.tables.verdict_per_law.verdict_review import VerdictFeedback
 from app.db_model.tables.verdict_per_law.verdict_review import VerdictReview
@@ -87,6 +88,7 @@ __all__ = [
     'StatementVerdictDossier',
     'TopicAnalysisRun',
     'VerdictFeedback',
+    'SiteFeedback',
     'VerdictReview',
     'VoteBulletin',
 ]

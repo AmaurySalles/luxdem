@@ -58,7 +58,7 @@ DB_DUMP = ["docker", "exec", "luxdem_db", "pg_dump", "-Fc", "-U", "luxdem_admin"
 # `beta_bundle.SERVER_OWNED_TABLES`, which this stdlib-only module cannot import
 # (checked by test_monthly_batch)
 SERVER_OWNED_TABLES = ("app_user", "app_right", "app_activity", "token_banlist",
-                       "verdict_feedback")
+                       "verdict_feedback", "site_feedback")
 SUMMARY_WORKERS = 4  # the pod image sets OLLAMA_NUM_PARALLEL=4
 # The chat model pin of the backend's config, read at run time (this module can't import it)
 _CHAT_MODEL_QUERY = ("from app.methodo.local_llm import LOCAL_LLM_MODEL, CHAT_MODEL_DIGEST; "
