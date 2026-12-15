@@ -3,9 +3,14 @@ Main entry point of the solution.
 """
 import uvicorn
 from fastapi import FastAPI
+from fastapi import Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.routers.analysis import router as analysis_router
+from app.routers.read_api import router as read_api_router
 
 app = FastAPI()
 app.add_middleware(
@@ -17,6 +22,15 @@ app.add_middleware(
 )
 
 app.include_router(analysis_router)
+app.include_router(read_api_router)
+
+
+@app.exception_handler(RequestValidationError)
+async def feedback_bad_request(request: Request, error: RequestValidationError) -> JSONResponse:
+    """The front end's contract wants 400, not 422, for a bad feedback kind or message."""
+    if request.url.path == "/api/feedback":
+        return JSONResponse(status_code=400, content={"detail": error.errors()})
+    return await request_validation_exception_handler(request, error)
 
 
 ### ROUTES ###
