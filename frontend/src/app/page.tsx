@@ -9,7 +9,7 @@ import { api, ASSESSMENTS } from "@/lib/api";
 import { EXAMPLE_QUESTIONS } from "@/lib/api/fixtures/questions";
 import type { ChapterSummary } from "@/lib/api/types";
 import { plural } from "@/lib/utils";
-import { VERDICT } from "@/lib/verdict";
+import { PENDING, VERDICT } from "@/lib/verdict";
 
 const STEPS = [
   { tag: "1 · Les promesses", title: "Ce que le gouvernement a promis", text: "L’accord de coalition 2023-2028, découpé en promesses précises." },
@@ -23,6 +23,7 @@ export default async function HomePage() {
   const chapters = await api.listChapters();
   const live = chapters.filter((c) => c.analysed);
   const soon = chapters.filter((c) => !c.analysed);
+  const anyPending = live.some((c) => c.statements.some((s) => s.assessment === null));
 
   return (
     <PageShell active="tracker">
@@ -79,6 +80,12 @@ export default async function HomePage() {
                   <span className="text-sm leading-snug text-body">{VERDICT[a].meaning}</span>
                 </div>
               ))}
+              {anyPending && (
+                <div className="flex flex-col gap-2">
+                  <VerdictBadge assessment={null} className="self-start" />
+                  <span className="text-sm leading-snug text-body">{PENDING.meaning}</span>
+                </div>
+              )}
             </div>
           </div>
         </section>

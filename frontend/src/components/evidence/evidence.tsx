@@ -4,7 +4,7 @@ import { ExternalLink } from "lucide-react";
 import { createContext, Fragment, useCallback, useContext, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { Passage, PassageKind } from "@/lib/api/types";
-import { cn } from "@/lib/utils";
+import { cn, officialHref } from "@/lib/utils";
 
 const KIND_LABEL: Record<PassageKind, string> = {
   coalition: "Promesse",
@@ -131,7 +131,7 @@ export function EvidenceCard({ bare = false }: { bare?: boolean }) {
           Passage reproduit mot pour mot.{selected.page ? ` Page ${selected.page}.` : ""}
         </span>
         <a
-          href={selected.official_url}
+          href={officialHref(selected)}
           target="_blank"
           rel="noreferrer"
           className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-[10px] border-[1.5px] border-brand px-4 text-[15px] font-bold no-underline"

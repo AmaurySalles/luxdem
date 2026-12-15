@@ -7,7 +7,7 @@ import { Waffle } from "@/components/waffle";
 import type { Assessment, StatementCard, SubTopic } from "@/lib/api/types";
 import { ASSESSMENTS } from "@/lib/api/types";
 import { cn, plural } from "@/lib/utils";
-import { INK, VERDICT } from "@/lib/verdict";
+import { INK, reviewLabel, VERDICT } from "@/lib/verdict";
 
 /** Sub-topic grids that filter the promise list, plus a verdict filter. */
 export function PromiseExplorer({
@@ -114,6 +114,7 @@ export function PromiseExplorer({
                   <span className="text-sm text-faint">
                     {p.sub_topic} · {p.law_count === 0 ? "Aucune loi liée" : plural(p.law_count, "loi liée", "lois liées")}
                   </span>
+                  {p.review && <span className="text-[13px] text-faint">{reviewLabel(p.review)}</span>}
                 </span>
               </Link>
             </li>

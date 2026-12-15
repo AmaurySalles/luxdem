@@ -1,17 +1,17 @@
-import type { Assessment } from "@/lib/api/types";
+import type { MaybeAssessment } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
-import { ringShadow, VERDICT } from "@/lib/verdict";
+import { ringShadow, verdictStyle } from "@/lib/verdict";
 
 export function VerdictBadge({
   assessment,
   size = "md",
   className,
 }: {
-  assessment: Assessment;
+  assessment: MaybeAssessment;
   size?: "sm" | "md" | "lg";
   className?: string;
 }) {
-  const v = VERDICT[assessment];
+  const v = verdictStyle(assessment);
   return (
     <span
       className={cn(

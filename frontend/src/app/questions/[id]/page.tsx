@@ -6,10 +6,7 @@ import { CitedProse, EvidenceCard, EvidenceProvider } from "@/components/evidenc
 import { FeedbackDialog } from "@/components/feedback-dialog";
 import { Breadcrumb, PageShell } from "@/components/page-shell";
 import { api } from "@/lib/api";
-
-export async function generateStaticParams() {
-  return (await api.listQuestions()).map((q) => ({ id: q.id }));
-}
+import { formatDate } from "@/lib/utils";
 
 export async function generateMetadata({ params }: PageProps<"/questions/[id]">): Promise<Metadata> {
   const q = await api.getQuestion((await params).id);
@@ -55,7 +52,7 @@ export default async function QuestionPage({ params }: PageProps<"/questions/[id
                   </section>
                 ),
               )}
-              <p className="text-sm text-muted">Publiée le {q.published_at}. Cliquez sur un numéro pour lire le passage exact.</p>
+              <p className="text-sm text-muted">Publiée le {formatDate(q.published_at)}. Cliquez sur un numéro pour lire le passage exact.</p>
             </article>
 
             <aside className="flex min-w-0 flex-[1_1_320px] flex-col gap-5 lg:sticky lg:top-6">
@@ -77,7 +74,7 @@ export default async function QuestionPage({ params }: PageProps<"/questions/[id
               <section className="flex flex-col gap-2 rounded-[14px] bg-soft px-5.5 py-5 text-sm leading-normal text-body">
                 <strong className="text-[15px] text-ink">À savoir</strong>
                 <span>
-                  Réponse rédigée par un modèle d’IA local à partir des seuls passages cités, relue avant publication, mise à jour
+                  Réponse rédigée par un modèle d’IA local à partir des seuls passages cités, vérifiée automatiquement contre ses sources, mise à jour
                   chaque mois. Ce n’est pas un conseil juridique.
                 </span>
                 <FeedbackDialog target={`question/${q.id}`} label="Signaler une erreur dans cette réponse" />

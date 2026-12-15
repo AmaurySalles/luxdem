@@ -6,12 +6,8 @@ import { Breadcrumb, PageShell } from "@/components/page-shell";
 import { Votes } from "@/components/votes";
 import { api } from "@/lib/api";
 import type { LawStep } from "@/lib/api/types";
-import { cn } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import { STAGE_LABEL } from "@/lib/verdict";
-
-export async function generateStaticParams() {
-  return (await api.listLaws()).map((l) => ({ number: l.number }));
-}
 
 export async function generateMetadata({ params }: PageProps<"/lois/[number]">): Promise<Metadata> {
   const law = await api.getLaw((await params).number);
@@ -45,7 +41,7 @@ function Stepper({ steps }: { steps: LawStep[] }) {
             </span>
             <span className="flex flex-col gap-1 pr-4">
               <strong className={cn("text-base", s.done ? "text-ink" : "text-muted")}>{STAGE_LABEL[s.stage]}</strong>
-              <span className="text-sm text-muted">{s.detail || s.date}</span>
+              <span className="text-sm text-muted">{s.detail || (s.date && formatDate(s.date))}</span>
               <span className="sr-only">{s.done ? "Étape franchie" : "Pas encore"}</span>
             </span>
           </li>

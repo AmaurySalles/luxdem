@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { StatementSquare } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
-import { ringShadow, VERDICT } from "@/lib/verdict";
+import { ringShadow, verdictStyle } from "@/lib/verdict";
 
 /** The promise's title and verdict, shown above a square on hover or keyboard focus. */
 function SquareTip({ square }: { square: StatementSquare }) {
@@ -15,7 +15,7 @@ function SquareTip({ square }: { square: StatementSquare }) {
     >
       {square.title}
       <span className="mt-0.5 block text-[12px] font-normal text-[#C9D2DE]">
-        {VERDICT[square.assessment].label}
+        {verdictStyle(square.assessment).label}
       </span>
     </span>
   );
@@ -41,9 +41,9 @@ export function Waffle({
   className?: string;
 }) {
   const style = (s: StatementSquare) => {
-    const v = VERDICT[s.assessment];
+    const v = verdictStyle(s.assessment);
     return tone === "mid"
-      ? { width: size, height: size, background: v.mid }
+      ? { width: size, height: size, background: v.mid, boxShadow: s.assessment === null ? ringShadow(null) : undefined }
       : { width: size, height: size, background: v.square, boxShadow: ringShadow(s.assessment) };
   };
   if (!linked) {
@@ -64,7 +64,7 @@ export function Waffle({
         <li key={s.id} className="flex">
           <Link
             href={`/promesses/${s.id}`}
-            aria-label={`${s.title} : ${VERDICT[s.assessment].label}`}
+            aria-label={`${s.title} : ${verdictStyle(s.assessment).label}`}
             className="group relative flex rounded-[2px] hover:outline-2 hover:outline-offset-1 hover:outline-ink"
           >
             <span

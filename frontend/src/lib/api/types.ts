@@ -48,10 +48,29 @@ export interface Passage {
  */
 export type CitedText = string;
 
+/**
+ * Who checked a verdict. For now every verdict is `auto` (the automatic source check),
+ * shown as "vérifié automatiquement — revue d'expert en attente". `expert` means an
+ * observatory such as the ONH reviewed it; `organisation` then names it.
+ */
+export interface Review {
+  level: "auto" | "expert";
+  /** Reviewing organisation, such as "ONH". null for `auto`. */
+  organisation: string | null;
+  /** ISO 8601 date, e.g. "2026-12-12". */
+  reviewed_at: string;
+}
+
+/**
+ * A verdict is shown only when it passes the automatic source check. Until then the
+ * promise is still listed, with `assessment: null` ("verdict à venir").
+ */
+export type MaybeAssessment = Assessment | null;
+
 /** One square of a tracker grid. */
 export interface StatementSquare {
   id: number;
-  assessment: Assessment;
+  assessment: MaybeAssessment;
   title: string;
 }
 
@@ -70,7 +89,9 @@ export interface StatementCard {
   id: number;
   title: string;
   text: string;
-  assessment: Assessment;
+  assessment: MaybeAssessment;
+  /** null when `assessment` is null. */
+  review: Review | null;
   sub_topic: string;
   law_count: number;
 }
@@ -116,15 +137,21 @@ export interface StatementDetail {
   title: string;
   /** Self-contained wording of the promise (`CoalitionStatement.text`). */
   text: string;
-  /** Passage of the agreement the statement comes from. */
+  /**
+   * Passage of the agreement the statement comes from. Its `official_url` is the
+   * agreement's PDF on gouvernement.lu.
+   */
   coalition_passage_id: string;
   /** `Instrument` value. */
   instrument: string;
   engagement: "fort" | "moyen" | "faible";
   verifiability: "forte" | "moyenne" | "faible";
-  assessment: Assessment;
-  reviewed_at: string;
-  conclusion: CitedText;
+  /** null while no verdict has passed the automatic source check. */
+  assessment: MaybeAssessment;
+  /** null when `assessment` is null. */
+  review: Review | null;
+  /** null when `assessment` is null; `analysis`, `gaps` and `laws` are then []. */
+  conclusion: CitedText | null;
   analysis: CitedText[];
   gaps: CitedText[];
   laws: LawContribution[];
