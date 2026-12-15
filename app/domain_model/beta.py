@@ -17,9 +17,18 @@ class BetaTopic(str, Enum):
 
 
 class ReviewDecision(str, Enum):
-    """A reviewer's decision on one verdict (Darius and Amaury only, #108)."""
+    """A reviewer's decision on one verdict, at one `ReviewLevel`."""
     Approved = "approuvé"
     Rejected = "rejeté"
+
+
+class ReviewLevel(str, Enum):
+    """
+    How deep a verdict's review went. A verdict is published from `SourceCheck` on, labelled
+    with the deepest level approved.
+    """
+    SourceCheck = "vérifié par rapport aux sources"  # the team: each claim says what it cites
+    Expert = "revu par un expert"  # the topic's observatory (housing: ONH): is it fair
 
 
 class FeedbackKind(str, Enum):

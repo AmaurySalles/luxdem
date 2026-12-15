@@ -4,9 +4,11 @@ passage and its official source. French only.
 """
 import dash_mantine_components as dmc
 
+from app.domain_model import ReviewLevel
 from app.methodo.evidence import Passage
 from app.methodo.evidence import split_citations
 from app.methodo.passage_sources import SourceDocument
+from app.methodo.verdict_review import PublishedLawVerdict
 from app.pages.common.beta_gate import LOGOUT_PATH
 
 # Paths of the beta pages, here so pages can link to each other without importing each other
@@ -17,6 +19,22 @@ SEARCH_PATH = '/recherche'
 
 def verdict_url(number: str) -> str:
     return f'{VERDICT_PATH}?numero={number}'
+
+
+def review_label(published: PublishedLawVerdict) -> str:
+    """Who reviewed the verdict, how deeply and when: a source check says the expert is due."""
+    on = f'le {published.reviewed_at:%d.%m.%Y}'
+    if published.level is ReviewLevel.Expert:
+        organisation = f' ({published.organisation})' if published.organisation else ''
+        return f'Revu par {published.reviewer}{organisation} {on}'
+    return (f'Vérifié par rapport aux sources par {published.reviewer} {on} ; '
+            f"revue d'expert en attente")
+
+
+def review_badge(published: PublishedLawVerdict) -> dmc.Badge:
+    expert = published.level is ReviewLevel.Expert
+    return dmc.Badge(published.level.value, color='teal' if expert else 'gray',
+                     variant='light' if expert else 'outline', size='sm')
 
 
 def beta_nav() -> dmc.Group:

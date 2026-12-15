@@ -4,6 +4,12 @@ Living record of architectural and operational choices for this project. Each en
 
 ---
 
+## 2026-12 — Two review levels: source check by the team, expert review by the topic's observatory
+
+**Issue**: [#108](https://github.com/AmaurySalles/luxdem/issues/108). Darius, 2026-12-15: the team cannot judge a verdict's accuracy; it checks that each claim says what its passage says (`ReviewLevel.SourceCheck`). Fairness is judged by the topic's observatory (housing: ONH; later each committee's or ministry's own) as `ReviewLevel.Expert`, with `organisation` shown. `verdict_review` holds one row per (verdict, level). Published: approved at some level and rejected at none, labelled with the deepest level; the expert's edit wins. **Why** an observatory, not a committee member: a deputy reviewing verdicts on the coalition agreement reads as partisan. Replaces "Darius and Amaury review every verdict" (#109).
+
+---
+
 ## 2026-12 — Pod image without the chat model, built by GitHub Actions
 
 **Issue**: [#105](https://github.com/AmaurySalles/luxdem/issues/105). `Dockerfile-pod`: Python 3.13, `requirements.txt` with CUDA torch (the parse pins of #71), Docling models, Ollama 0.40.13 copied from `ollama/ollama:0.40.13`, sshd, rsync. `.github/workflows/pod-image.yml` builds it for amd64 and pushes `ghcr.io/amaurysalles/luxdem-pod` (public); the run pins the digest printed in the job summary. The chat model (~15 GB) is not in the image: the run's first step pulls it on the pod and stops unless `ollama list` shows `ollama.chat_model_digest`, read from the backend's config. **Why**: a ~17 GB image is slow to build under emulation and to push from the Mac, and does not fit a standard runner; the pull costs a few minutes of pod time. **Alternative kept for later**: a RunPod network volume with the weights (~$1/month), if the tag moves.
