@@ -43,19 +43,31 @@ SUB_TOPIC_SLUGS = {
     BetaTopic.RentersAndBuyers: "aides-et-loyers",
     BetaTopic.ConstructionCrisis: "relance-construction",
 }
-# Words of a Topic's heading path that file it under a sub-topic (#100: the coalition
-# subsections each housing topic covers). First match wins, in this order.
-_SUB_TOPIC_WORDS = [
-    (BetaTopic.BuildingLand, ("foncier", "terrain", "perimetre", "densification",
-                              "remembrement", "pdat", "procedure", "amenagement")),
-    (BetaTopic.RentersAndBuyers, ("aides", "bail", "loyer", "primo", "acquereur",
-                                  "transparence", "propriete")),
-    (BetaTopic.ConstructionCrisis, ("dynamisation", "fiscal", "modulaire", "innovation",
-                                    "vefa", "construction")),
-    (BetaTopic.AffordableSupply, ("abordable", "promoteur", "commune", "prive",
-                                  "gestion locative", "location-vente", "populations",
-                                  "etudiant", "logement")),
-]
+# The Logement sub-sections each housing topic covers (#100, Darius 2026-11-10). The others
+# (construction durable, végétalisation, archéologie préventive, formes alternatives, fonds
+# citoyen, protection de l'environnement, the chapter's introduction) are deferred: not public.
+SUB_TOPICS = {
+    "Création de logements abordables": BetaTopic.AffordableSupply,
+    "Promoteurs publics et gestion du parc immobilier étatique et communal":
+        BetaTopic.AffordableSupply,
+    "Soutien des communes dans la création de logements abordables": BetaTopic.AffordableSupply,
+    "Association du secteur privé à la création de logements abordables":
+        BetaTopic.AffordableSupply,
+    "Encouragement de la gestion locative sociale": BetaTopic.AffordableSupply,
+    "Location-vente": BetaTopic.AffordableSupply,
+    "Logements à destination de populations spécifiques": BetaTopic.AffordableSupply,
+    "Impôt foncier et impôt à la mobilisation de terrain": BetaTopic.BuildingLand,
+    "Périmètre d'agglomération": BetaTopic.BuildingLand,
+    "Densification": BetaTopic.BuildingLand,
+    "Remembrement ministériel": BetaTopic.BuildingLand,
+    "Simplification et accélération des procédures": BetaTopic.BuildingLand,
+    "Aides au Logements": BetaTopic.RentersAndBuyers,
+    "Soutien des primo-acquéreurs": BetaTopic.RentersAndBuyers,
+    "Dynamisation du marché de la construction à court terme": BetaTopic.ConstructionCrisis,
+    "Constructions modulaires": BetaTopic.ConstructionCrisis,
+    "Promotion de l'innovation dans le secteur de la construction":
+        BetaTopic.ConstructionCrisis,
+}
 _TITLE_LENGTH = 90
 
 
@@ -89,7 +101,10 @@ def statement_title(statement: CoalitionStatement) -> str:
 
 
 def public_statements(session: Session) -> list[PublicStatement]:
-    """Analysed statements with a verdict that passes the check, in reading order."""
+    """
+    Statements of the beta's housing sub-sections whose verdict passes the check, in reading
+    order.
+    """
     topics = {t.id: t for t in retrieve_coalition_topics(session, [ANALYSED_CHAPTER])}
     statements = retrieve_coalition_statements(session, list(topics))
     verdicts = retrieve_statement_verdicts(session, [s.id for s in statements])
@@ -102,16 +117,18 @@ def public_statements(session: Session) -> list[PublicStatement]:
         if statement_check(result):
             continue
         topic = topics[statement.topic_id]
-        public.append(PublicStatement(statement, topic, sub_topic_of(topic), result,
+        sub_topic = sub_topic_of(topic)
+        if sub_topic is None:
+            continue
+        public.append(PublicStatement(statement, topic, sub_topic, result,
                                       stored.assessment, stored.model_used,
                                       stored.generated_at))
     return public
 
 
-def sub_topic_of(topic: CoalitionTopic) -> BetaTopic:
-    heading = _fold(topic.heading_path.split(">", 1)[-1])
-    return next((sub for sub, words in _SUB_TOPIC_WORDS if any(w in heading for w in words)),
-                BetaTopic.AffordableSupply)
+def sub_topic_of(topic: CoalitionTopic) -> BetaTopic | None:
+    """The housing topic of a Logement sub-section; None when #100 deferred it."""
+    return SUB_TOPICS.get(topic.heading_path.split(" > ", 1)[-1])
 
 
 def assessment_counts(statements: list[PublicStatement]) -> AssessmentCounts:
