@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="LuxDem">
+  <circle cx="32.00" cy="9.00" r="5.8" fill="#EF3340"/>
+  <circle cx="46.78" cy="14.38" r="5.20" fill="#FFFFFF" stroke="#13202F" stroke-width="1.2"/>
+  <circle cx="54.65" cy="28.01" r="5.8" fill="#00A3E0"/>
+  <circle cx="51.92" cy="43.50" r="5.8" fill="#EF3340"/>
+  <circle cx="39.87" cy="53.61" r="5.20" fill="#FFFFFF" stroke="#13202F" stroke-width="1.2"/>
+  <circle cx="24.13" cy="53.61" r="5.8" fill="#00A3E0"/>
+  <circle cx="12.08" cy="43.50" r="5.8" fill="#EF3340"/>
+  <circle cx="9.35" cy="28.01" r="5.20" fill="#FFFFFF" stroke="#13202F" stroke-width="1.2"/>
+  <circle cx="17.22" cy="14.38" r="5.8" fill="#00A3E0"/>
+  <circle cx="32" cy="32" r="8.5" fill="#13202F"/>
+</svg>
