@@ -201,15 +201,18 @@ def pod_steps(month: str, dossiers: list[str], chat_model: ChatModel,
     Pull the chat model, push, parse on the pod, pull the parse cache, embed on the Mac.
 
     NOTE: `scope` (the run's `--dossiers`) limits the dépôt step. Without it the step reads
-    every dossier's dépôt on the Mac CPU (OCR) while the pod waits, billed.
+    every dossier's dépôt on the Mac CPU (OCR) while the pod waits, billed. The document step
+    gets the manifest's dossiers, else `scope`, else is left out: with no numbers the command
+    reads every dossier, i.e. the whole unparsed backlog.
     """
     relative, _ = _month_dir(month)
+    embedded = dossiers or scope or []
 
     def build(pod: PodInfo) -> list[Step]:
         # no owners: the pod's /workspace volume refuses chown (rsync exits 23)
         rsync = ["rsync", "-a", "--no-owner", "--no-group", "-e", " ".join(_ssh(pod)[:-1])]
         remote = f"root@{pod.ssh_host}:{POD_DIR}"
-        return [
+        steps = [
             Step("pull chat model", [*_ssh(pod), pull_chat_model(chat_model)]),
             Step("push code", [*rsync, "--exclude", "__pycache__", f"{REPO_DIR}/app",
                                f"{REPO_DIR}/config", f"{remote}/"]),
@@ -227,9 +230,13 @@ def pod_steps(month: str, dossiers: list[str], chat_model: ChatModel,
                            f"--cache-dir data/parse_cache"]),
             Step("pull parse cache", [*rsync, f"{remote}/data/parse_cache/",
                                       f"{DATA_DIR}/parse_cache/"]),
-            Step("embed documents", [*BACKEND, "embed-chd-documents-command", *dossiers]),
-            Step("embed dépôts", [*BACKEND, "insert-dossier-embedings-command", *(scope or [])]),
         ]
+        if embedded:
+            steps.append(Step("embed documents",
+                              [*BACKEND, "embed-chd-documents-command", *embedded]))
+        steps.append(Step("embed dépôts",
+                          [*BACKEND, "insert-dossier-embedings-command", *(scope or [])]))
+        return steps
     return build
 
 

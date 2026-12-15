@@ -102,6 +102,20 @@ class RunOnPodTest(unittest.TestCase):
         depot = next(step.argv for step in unscoped if step.name == "embed dépôts")
         self.assertEqual(depot[-1], "insert-dossier-embedings-command")
 
+    def test_document_step_never_runs_without_dossier_numbers(self) -> None:
+        chat_model = ChatModel(name="m:1", digest="abc")
+        with self.lease as pod:
+            from_manifest = pod_steps("2027-01", ["8786"], chat_model, ["8786", "8073"])(pod)
+            from_scope = pod_steps("2027-01", [], chat_model, ["8786", "8073"])(pod)
+            unscoped = pod_steps("2027-01", [], chat_model)(pod)
+
+        def numbers(steps: list[Step]) -> list[str] | None:
+            argv = next((s.argv for s in steps if s.name == "embed documents"), None)
+            return None if argv is None else argv[argv.index("embed-chd-documents-command") + 1:]
+        self.assertEqual(numbers(from_manifest), ["8786"])
+        self.assertEqual(numbers(from_scope), ["8786", "8073"])
+        self.assertIsNone(numbers(unscoped))
+
     def test_manifest_push_does_not_rely_on_the_relative_marker_openrsync_ignores(self) -> None:
         build = pod_steps("2027-01", [], ChatModel(name="m:1", digest="abc"))
         with self.lease as pod:
