@@ -106,6 +106,34 @@ services:
       --access-logfile -
       --error-logfile -
 
+  # ==================== NEXT.JS FRONTEND (new UI, opt-in) ====================
+  # Starts only with `docker compose --profile web up -d`. Dash above stays the live site.
+  # LUXDEM_API_URL unset: the app shows its demo fixtures. Set it once the read routes exist.
+  luxdem-web:
+    profiles: [web]
+    container_name: luxdem_web
+    build: ./frontend
+    image: luxdem-web:latest
+    restart: always
+    environment:
+      LUXDEM_API_URL: ${luxdem_api_url:-}
+      TZ: Europe/Paris
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.luxdem-web.loadbalancer.server.port=3000
+      - traefik.docker.network=traefik-network
+      - traefik.http.routers.luxdem-web-http.entrypoints=http
+      - traefik.http.routers.luxdem-web-http.rule=Host(`${web_url}`)
+      - traefik.http.routers.luxdem-web-http.middlewares=https-redirect
+      - traefik.http.routers.luxdem-web-https.entrypoints=https
+      - traefik.http.routers.luxdem-web-https.rule=Host(`${web_url}`)
+      - traefik.http.routers.luxdem-web-https.tls=true
+      - traefik.http.routers.luxdem-web-https.tls.certresolver=le
+      - traefik.http.routers.luxdem-web-https.middlewares=secured
+    networks:
+      - app-network
+      - traefik-network
+
 # ==================== NETWORKS ====================
 networks:
   app-network:
