@@ -5,13 +5,9 @@ import { CitedProse, EvidenceCard, EvidenceProvider } from "@/components/evidenc
 import { FeedbackDialog } from "@/components/feedback-dialog";
 import { Breadcrumb, PageShell } from "@/components/page-shell";
 import { VerdictBadge } from "@/components/verdict-badge";
+import { formatDate, officialHref } from "@/lib/utils";
 import { api } from "@/lib/api";
-import { INK, STAGE_SHORT, VERDICT } from "@/lib/verdict";
-
-export async function generateStaticParams() {
-  const chapters = await api.listChapters();
-  return chapters.flatMap((c) => c.statements.map((s) => ({ id: String(s.id) })));
-}
+import { INK, reviewLabel, STAGE_SHORT, verdictStyle } from "@/lib/verdict";
 
 async function load(params: PageProps<"/promesses/[id]">["params"]) {
   const id = Number((await params).id);
@@ -20,13 +16,14 @@ async function load(params: PageProps<"/promesses/[id]">["params"]) {
 
 export async function generateMetadata({ params }: PageProps<"/promesses/[id]">): Promise<Metadata> {
   const s = await load(params);
-  return s ? { title: s.title, description: `${VERDICT[s.assessment].label}. ${s.text}` } : { title: "Promesse" };
+  return s ? { title: s.title, description: `${verdictStyle(s.assessment).label}. ${s.text}` } : { title: "Promesse" };
 }
 
 export default async function PromisePage({ params }: PageProps<"/promesses/[id]">) {
   const s = await load(params);
   if (!s) notFound();
   const coalition = s.passages.find((p) => p.id === s.coalition_passage_id);
+  const verdict = verdictStyle(s.assessment);
 
   return (
     <PageShell active="tracker">
@@ -42,7 +39,15 @@ export default async function PromisePage({ params }: PageProps<"/promesses/[id]
 
           <section className="flex flex-col gap-3.5">
             <span className="text-[13px] font-bold uppercase tracking-[0.06em] text-muted">
-              La promesse · Accord de coalition 2023-2028{coalition?.page ? `, p. ${coalition.page}` : ""} · {s.sub_topic}
+              La promesse ·{" "}
+              {coalition ? (
+                <a href={officialHref(coalition)} target="_blank" rel="noreferrer" className="text-muted underline-offset-2">
+                  Accord de coalition 2023-2028{coalition.page ? `, p. ${coalition.page}` : ""}
+                </a>
+              ) : (
+                "Accord de coalition 2023-2028"
+              )}{" "}
+              · {s.sub_topic}
             </span>
             <blockquote className="m-0 rounded-[14px] bg-soft px-6 py-5.5 text-[22px] font-semibold leading-[1.45]">
               « {s.text} »
@@ -64,17 +69,33 @@ export default async function PromisePage({ params }: PageProps<"/promesses/[id]
             <article className="flex min-w-0 flex-[999_1_520px] flex-col gap-7">
               <section
                 className="flex flex-col gap-3 rounded-2xl border-[1.5px] p-6"
-                style={{ borderColor: VERDICT[s.assessment].ring ? INK : VERDICT[s.assessment].square }}
+                style={{
+                  borderColor: s.assessment === null ? "#C3C9D2" : verdict.ring ? INK : verdict.square,
+                  borderStyle: s.assessment === null ? "dashed" : "solid",
+                }}
               >
                 <div className="flex flex-wrap items-center gap-3">
                   <VerdictBadge assessment={s.assessment} size="lg" />
-                  <span className="text-sm text-muted">Verdict relu le {s.reviewed_at}</span>
+                  {s.review && (
+                    <span className="text-sm text-muted">
+                      {reviewLabel(s.review)} · {formatDate(s.review.reviewed_at)}
+                    </span>
+                  )}
                 </div>
                 <h1 className="text-[30px] font-extrabold leading-tight tracking-[-0.02em]">{s.title}</h1>
-                <p className="text-lg leading-relaxed">
-                  <CitedProse text={s.conclusion} />
-                </p>
-                <p className="text-sm text-muted">Cliquez sur un numéro pour lire le passage exact.</p>
+                {s.conclusion ? (
+                  <>
+                    <p className="text-lg leading-relaxed">
+                      <CitedProse text={s.conclusion} />
+                    </p>
+                    <p className="text-sm text-muted">Cliquez sur un numéro pour lire le passage exact.</p>
+                  </>
+                ) : (
+                  <p className="text-lg leading-relaxed text-body">
+                    Le verdict n’est pas encore publié. LuxDem ne publie un verdict qu’après une vérification
+                    automatique : chaque passage cité doit exister mot pour mot dans sa source.
+                  </p>
+                )}
               </section>
 
               {s.analysis.length > 0 && (
@@ -101,6 +122,7 @@ export default async function PromisePage({ params }: PageProps<"/promesses/[id]
                 </section>
               )}
 
+              {s.assessment !== null && (
               <section className="flex flex-col gap-3 rounded-2xl bg-soft p-5.5">
                 <h2 className="text-lg font-extrabold">Les lois qui agissent sur cette promesse</h2>
                 {s.laws.length === 0 && (
@@ -113,7 +135,7 @@ export default async function PromisePage({ params }: PageProps<"/promesses/[id]
                     </Link>
                     <span className="text-sm text-muted">
                       {l.title} · {STAGE_SHORT[l.stage]}
-                      {l.stage_date ? ` le ${l.stage_date}` : ""}
+                      {l.stage_date ? ` le ${formatDate(l.stage_date)}` : ""}
                     </span>
                     <span className="text-[15px] leading-normal">
                       <CitedProse text={l.contribution} />
@@ -124,6 +146,7 @@ export default async function PromisePage({ params }: PageProps<"/promesses/[id]
                   </div>
                 ))}
               </section>
+              )}
             </article>
 
             <aside aria-label="Sources citées" className="flex min-w-0 flex-[1_1_380px] flex-col gap-3 lg:sticky lg:top-6">
@@ -133,13 +156,24 @@ export default async function PromisePage({ params }: PageProps<"/promesses/[id]
               </div>
               <p className="text-[15px] text-body lg:hidden">Touchez un numéro dans le texte pour lire le passage exact.</p>
               <section className="mt-3 flex flex-col gap-2 rounded-2xl bg-soft p-5.5 text-sm leading-normal text-body">
-                <strong className="text-[15px] text-ink">Comment ce verdict a été produit</strong>
-                <span>
-                  Analyse rédigée par un modèle d’IA ouvert exécuté localement ({s.model}), à partir de{" "}
-                  {s.passages.length} passages de {s.documents_consulted} documents publics, puis relue par une personne avant
-                  publication.
-                </span>
-                <FeedbackDialog target={`promesse/${s.id}`} label="Signaler une erreur dans ce verdict" />
+                {s.review ? (
+                  <>
+                    <strong className="text-[15px] text-ink">Comment ce verdict a été produit</strong>
+                    <span>
+                      Analyse rédigée par un modèle d’IA ouvert exécuté localement ({s.model}), à partir de{" "}
+                      {s.passages.length} passages de {s.documents_consulted} documents publics.{" "}
+                      {s.review.level === "expert"
+                        ? `${reviewLabel(s.review)} le ${formatDate(s.review.reviewed_at)}.`
+                        : "Chaque passage cité a été retrouvé mot pour mot dans sa source par une vérification automatique. La revue par un expert est en attente."}
+                    </span>
+                  </>
+                ) : (
+                  <strong className="text-[15px] text-ink">Une erreur dans cette promesse ?</strong>
+                )}
+                <FeedbackDialog
+                  target={`promesse/${s.id}`}
+                  label={s.review ? "Signaler une erreur dans ce verdict" : "Signaler une erreur"}
+                />
               </section>
             </aside>
           </div>

@@ -2,7 +2,7 @@
  * Demo promises of the Logement chapter, as the per-promise pipeline would publish them.
  * Verdicts are illustrative. `[id]` markers cite passages of passages.ts.
  */
-import type { Assessment } from "../types";
+import type { MaybeAssessment } from "../types";
 
 export const SUB_TOPICS = [
   { slug: "logements-abordables", name: "Création de logements abordables" },
@@ -20,7 +20,8 @@ export interface StatementSeed {
   instrument: string;
   engagement: "fort" | "moyen" | "faible";
   verifiability: "forte" | "moyenne" | "faible";
-  assessment: Assessment;
+  /** null: no verdict passed the automatic source check yet. */
+  assessment: MaybeAssessment;
   conclusion: string;
   analysis: string[];
   gaps: string[];

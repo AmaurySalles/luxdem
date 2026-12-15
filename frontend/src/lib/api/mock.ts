@@ -13,23 +13,35 @@ import type {
   SearchResult,
   StatementCard,
   StatementDetail,
+  Review,
   StatementSquare,
 } from "./types";
 import { ASSESSMENTS } from "./types";
 
 const LOGEMENT = "logement";
+const REVIEWED_AT = "2026-12-12";
 const CITATION = /\[([^\]\s]+)\]/g;
 
 function counts(items: { assessment: StatementSquare["assessment"] }[]): AssessmentCounts {
   const c = Object.fromEntries(ASSESSMENTS.map((a) => [a, 0])) as AssessmentCounts;
-  items.forEach((i) => c[i.assessment]++);
+  items.forEach((i) => {
+    if (i.assessment !== null) c[i.assessment]++;
+  });
   return c;
+}
+
+/** Verdict order; promises without a verdict come last. */
+const rank = (a: StatementSeed["assessment"]) => (a === null ? ASSESSMENTS.length : ASSESSMENTS.indexOf(a));
+
+/** Every fixture verdict passed the automatic source check; none has an expert review yet. */
+function review(s: StatementSeed): Review | null {
+  return s.assessment === null ? null : { level: "auto", organisation: null, reviewed_at: REVIEWED_AT };
 }
 
 /** Squares sorted by assessment, so a grid reads like a stacked bar. */
 function squares(seeds: StatementSeed[]): StatementSquare[] {
   return [...seeds]
-    .sort((a, b) => ASSESSMENTS.indexOf(a.assessment) - ASSESSMENTS.indexOf(b.assessment))
+    .sort((a, b) => rank(a.assessment) - rank(b.assessment))
     .map((s) => ({ id: s.id, assessment: s.assessment, title: s.title }));
 }
 
@@ -39,6 +51,7 @@ function card(s: StatementSeed): StatementCard {
     title: s.title,
     text: s.text,
     assessment: s.assessment,
+    review: review(s),
     sub_topic: SUB_TOPICS[s.sub].name,
     law_count: s.laws.length,
   };
@@ -71,7 +84,7 @@ function statementDetail(s: StatementSeed): StatementDetail {
     ...lawCard(LAWS.find((l) => l.number === number)!),
     contribution,
   }));
-  const texts = [s.conclusion, ...s.analysis, ...s.gaps, ...laws.map((l) => l.contribution)];
+  const texts = s.assessment === null ? [`[${coal.id}]`] : [s.conclusion, ...s.analysis, ...s.gaps, ...laws.map((l) => l.contribution)];
   const passages = citedIds(texts)
     .map((id) => (id === coal.id ? coal : LAW_PASSAGES.find((p) => p.id === id)))
     .filter((p) => p !== undefined);
@@ -86,11 +99,12 @@ function statementDetail(s: StatementSeed): StatementDetail {
     engagement: s.engagement,
     verifiability: s.verifiability,
     assessment: s.assessment,
-    reviewed_at: "12 décembre 2026",
-    conclusion: s.conclusion,
-    analysis: s.analysis,
-    gaps: s.gaps,
-    laws,
+    review: review(s),
+    // No verdict: only the promise and its passage of the agreement.
+    conclusion: s.assessment === null ? null : s.conclusion,
+    analysis: s.assessment === null ? [] : s.analysis,
+    gaps: s.assessment === null ? [] : s.gaps,
+    laws: s.assessment === null ? [] : laws,
     passages,
     model: "mistral-small3.2:24b (version figée)",
     documents_consulted: new Set(passages.map((p) => p.document_title)).size + 9,

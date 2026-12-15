@@ -1,4 +1,4 @@
-import type { Assessment, TextStage } from "@/lib/api/types";
+import type { Assessment, MaybeAssessment, Review, TextStage } from "@/lib/api/types";
 
 interface VerdictStyle {
   label: string;
@@ -17,8 +17,35 @@ interface VerdictStyle {
 export const INK = "#13202F";
 
 /** Inset ring that outlines a white square or chip. */
-export function ringShadow(a: Assessment): string | undefined {
+export function ringShadow(a: MaybeAssessment): string | undefined {
+  if (a === null) return `inset 0 0 0 1.5px ${PENDING_RING}`;
   return VERDICT[a].ring ? `inset 0 0 0 1.5px ${INK}` : undefined;
+}
+
+const PENDING_RING = "#9AA3AF";
+
+/** A promise listed without a verdict: no verdict has passed the automatic source check yet. */
+export const PENDING: VerdictStyle = {
+  label: "Verdict à venir", short: "À venir", square: "#FFFFFF", mid: "#FFFFFF", bg: "#F3F4F6", fg: "#4B5563", ring: true,
+  meaning: "Le verdict n’a pas encore passé la vérification automatique des sources.",
+};
+
+/** The style of a verdict, or of its absence. */
+export function verdictStyle(a: MaybeAssessment): VerdictStyle {
+  return a === null ? PENDING : VERDICT[a];
+}
+
+/** "l’ONH" before a vowel, else the name as it is. */
+function withArticle(org: string): string {
+  return /^[aeiouyhéèêâîôû]/i.test(org) ? `l’${org}` : org;
+}
+
+/** How a verdict was checked, in the words the site shows. */
+export function reviewLabel(review: Review): string {
+  if (review.level === "expert") {
+    return review.organisation ? `Revu par ${withArticle(review.organisation)}` : "Revu par un expert";
+  }
+  return "Vérifié automatiquement — revue d’expert en attente";
 }
 
 /** Colours and wording from the approved prototype. */
