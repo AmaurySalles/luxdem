@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { StatementSquare } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
-import { VERDICT } from "@/lib/verdict";
+import { ringShadow, VERDICT } from "@/lib/verdict";
 
 /** The promise's title and verdict, shown above a square on hover or keyboard focus. */
 function SquareTip({ square }: { square: StatementSquare }) {
@@ -14,7 +14,7 @@ function SquareTip({ square }: { square: StatementSquare }) {
       )}
     >
       {square.title}
-      <span className="mt-0.5 block text-[12px] font-semibold" style={{ color: VERDICT[square.assessment].bg }}>
+      <span className="mt-0.5 block text-[12px] font-normal text-[#C9D2DE]">
         {VERDICT[square.assessment].label}
       </span>
     </span>
@@ -37,13 +37,18 @@ export function Waffle({
   linked?: boolean;
   className?: string;
 }) {
-  const style = (s: StatementSquare) => ({ width: size, height: size, background: VERDICT[s.assessment].square });
+  const style = (s: StatementSquare) => ({
+    width: size,
+    height: size,
+    background: VERDICT[s.assessment].square,
+    boxShadow: ringShadow(s.assessment),
+  });
   if (!linked) {
     // Inside a card link: the squares are decoration for screen readers, hover only.
     return (
       <div aria-hidden className={cn("flex flex-wrap gap-[3px]", className)}>
         {squares.map((s) => (
-          <span key={s.id} className="group relative rounded-[2px] hover:ring-2 hover:ring-ink/40" style={style(s)}>
+          <span key={s.id} className="group relative rounded-[2px] hover:outline-2 hover:outline-offset-1 hover:outline-ink" style={style(s)}>
             <SquareTip square={s} />
           </span>
         ))}

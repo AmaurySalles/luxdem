@@ -1,6 +1,6 @@
 import type { Assessment } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
-import { VERDICT } from "@/lib/verdict";
+import { ringShadow, VERDICT } from "@/lib/verdict";
 
 export function VerdictBadge({
   assessment,
@@ -21,7 +21,7 @@ export function VerdictBadge({
         size === "lg" && "rounded-full px-3.5 py-2 text-[15px] font-extrabold",
         className,
       )}
-      style={{ background: v.bg, color: v.fg }}
+      style={{ background: v.bg, color: v.fg, boxShadow: ringShadow(assessment) }}
     >
       {v.label}
     </span>

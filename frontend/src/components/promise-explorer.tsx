@@ -7,7 +7,7 @@ import { Waffle } from "@/components/waffle";
 import type { Assessment, StatementCard, SubTopic } from "@/lib/api/types";
 import { ASSESSMENTS } from "@/lib/api/types";
 import { cn, plural } from "@/lib/utils";
-import { VERDICT } from "@/lib/verdict";
+import { INK, VERDICT } from "@/lib/verdict";
 
 /** Sub-topic grids that filter the promise list, plus a verdict filter. */
 export function PromiseExplorer({
@@ -68,7 +68,8 @@ export function PromiseExplorer({
         <div role="group" aria-label="Filtrer par verdict" className="flex flex-wrap gap-2">
           {[null, ...ASSESSMENTS].map((a) => {
             const on = verdict === a;
-            // Each verdict filter wears its verdict's colours: tint when off, solid when on.
+            // Each verdict filter wears its verdict's colours, square like the labels; the
+            // selected one gets an ink outline.
             const v = a ? VERDICT[a] : null;
             return (
               <button
@@ -77,11 +78,16 @@ export function PromiseExplorer({
                 onClick={() => setVerdict(on ? null : a)}
                 aria-pressed={on}
                 className={cn(
-                  "min-h-10 cursor-pointer rounded-full border-[1.5px] px-3.5 text-sm font-semibold transition-colors",
+                  "min-h-10 cursor-pointer rounded-md border-2 px-3.5 text-sm font-semibold",
                   !v && (on ? "border-ink bg-ink text-white" : "border-line-strong bg-white text-ink hover:bg-soft"),
+                  v && on && "outline-2 outline-offset-2 outline-ink",
                   v && !on && "hover:brightness-95",
                 )}
-                style={v ? (on ? { background: v.fg, borderColor: v.fg, color: "#FFFFFF" } : { background: v.bg, borderColor: v.bg, color: v.fg }) : undefined}
+                style={
+                  v
+                    ? { background: v.bg, color: v.fg, borderColor: on || v.ring ? INK : v.bg }
+                    : undefined
+                }
               >
                 {v ? v.label : "Toutes"}
               </button>

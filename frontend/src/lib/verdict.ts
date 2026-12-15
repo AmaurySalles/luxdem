@@ -7,29 +7,38 @@ interface VerdictStyle {
   square: string;
   bg: string;
   fg: string;
+  /** White fill: needs an ink ring to show on a white page. */
+  ring: boolean;
   meaning: string;
+}
+
+export const INK = "#13202F";
+
+/** Inset ring that outlines a white square or chip. */
+export function ringShadow(a: Assessment): string | undefined {
+  return VERDICT[a].ring ? `inset 0 0 0 1.5px ${INK}` : undefined;
 }
 
 /** Colours and wording from the approved prototype. */
 export const VERDICT: Record<Assessment, VerdictStyle> = {
   tenu: {
-    label: "Tenu", short: "Tenu", square: "#2F8F5B", bg: "#DDF3E6", fg: "#135C33",
+    label: "Tenu", short: "Tenu", square: "#2F8F5B", bg: "#DDF3E6", fg: "#135C33", ring: false,
     meaning: "Un texte voté ou publié réalise la promesse.",
   },
   "partiellement tenu": {
-    label: "Partiellement tenu", short: "Partiel", square: "#E0A526", bg: "#FDEBC8", fg: "#7A4A00",
+    label: "Partiellement tenu", short: "Partiel", square: "#E0A526", bg: "#FDEBC8", fg: "#7A4A00", ring: false,
     meaning: "Une partie seulement est réalisée.",
   },
   "en cours": {
-    label: "En cours", short: "En cours", square: "#3B6FE0", bg: "#DCE8FD", fg: "#1E3A8A",
+    label: "En cours", short: "En cours", square: "#3B6FE0", bg: "#DCE8FD", fg: "#1E3A8A", ring: false,
     meaning: "Un projet de loi est déposé mais pas encore voté.",
   },
   "sans suite": {
-    label: "Sans suite", short: "Sans suite", square: "#9B2C2C", bg: "#FBDADA", fg: "#8A1C1C",
+    label: "Sans suite", short: "Sans suite", square: "#9B2C2C", bg: "#FBDADA", fg: "#8A1C1C", ring: false,
     meaning: "Promesse législative, aucune loi déposée.",
   },
   "non vérifiable": {
-    label: "Non vérifiable", short: "Non vérifiable", square: "#C3C9D2", bg: "#E7E9ED", fg: "#3B4452",
+    label: "Non vérifiable", short: "Non vérifiable", square: "#C3C9D2", bg: "#E7E9ED", fg: "#3B4452", ring: false,
     meaning: "Les documents consultés ne permettent pas de trancher.",
   },
 };

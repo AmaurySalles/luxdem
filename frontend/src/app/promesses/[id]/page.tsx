@@ -6,7 +6,7 @@ import { FeedbackDialog } from "@/components/feedback-dialog";
 import { Breadcrumb, PageShell } from "@/components/page-shell";
 import { VerdictBadge } from "@/components/verdict-badge";
 import { api } from "@/lib/api";
-import { STAGE_SHORT, VERDICT } from "@/lib/verdict";
+import { INK, STAGE_SHORT, VERDICT } from "@/lib/verdict";
 
 export async function generateStaticParams() {
   const chapters = await api.listChapters();
@@ -64,7 +64,7 @@ export default async function PromisePage({ params }: PageProps<"/promesses/[id]
             <article className="flex min-w-0 flex-[999_1_520px] flex-col gap-7">
               <section
                 className="flex flex-col gap-3 rounded-2xl border-[1.5px] p-6"
-                style={{ borderColor: VERDICT[s.assessment].square }}
+                style={{ borderColor: VERDICT[s.assessment].ring ? INK : VERDICT[s.assessment].square }}
               >
                 <div className="flex flex-wrap items-center gap-3">
                   <VerdictBadge assessment={s.assessment} size="lg" />
