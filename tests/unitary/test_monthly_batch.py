@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from app.batch.monthly import _ssh
 from app.batch.monthly import ChatModel
+from app.batch.monthly import chat_steps
 from app.batch.monthly import POD_DIR
 from app.batch.monthly import POD_SECRETS
 from app.batch.monthly import pod_steps
@@ -101,6 +102,29 @@ class RunOnPodTest(unittest.TestCase):
         self.assertEqual(depot[-2:], ["8786", "8073"])
         depot = next(step.argv for step in unscoped if step.name == "embed dépôts")
         self.assertEqual(depot[-1], "insert-dossier-embedings-command")
+
+    def test_law_summaries_read_only_the_run_dossiers_when_given(self) -> None:
+        with self.lease as pod:
+            scoped = chat_steps(["8786"], ["8786", "8073"])(pod)
+            unscoped = chat_steps(["8786"])(pod)
+        laws = next(step.argv for step in scoped if step.name == "summarize laws")
+        self.assertEqual(laws[-2:], ["8786", "8073"])
+        laws = next(step.argv for step in unscoped if step.name == "summarize laws")
+        self.assertEqual(laws[-2:], ["--workers", "4"])
+
+    def test_document_step_never_runs_without_dossier_numbers(self) -> None:
+        chat_model = ChatModel(name="m:1", digest="abc")
+        with self.lease as pod:
+            from_manifest = pod_steps("2027-01", ["8786"], chat_model, ["8786", "8073"])(pod)
+            from_scope = pod_steps("2027-01", [], chat_model, ["8786", "8073"])(pod)
+            unscoped = pod_steps("2027-01", [], chat_model)(pod)
+
+        def numbers(steps: list[Step]) -> list[str] | None:
+            argv = next((s.argv for s in steps if s.name == "embed documents"), None)
+            return None if argv is None else argv[argv.index("embed-chd-documents-command") + 1:]
+        self.assertEqual(numbers(from_manifest), ["8786"])
+        self.assertEqual(numbers(from_scope), ["8786", "8073"])
+        self.assertIsNone(numbers(unscoped))
 
     def test_manifest_push_does_not_rely_on_the_relative_marker_openrsync_ignores(self) -> None:
         build = pod_steps("2027-01", [], ChatModel(name="m:1", digest="abc"))
