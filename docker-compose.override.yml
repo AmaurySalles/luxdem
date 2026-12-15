@@ -16,3 +16,6 @@ services:
     environment:
       environment: nonprod
     command: uvicorn app.app:app --host 0.0.0.0 --port 80 --forwarded-allow-ips='*' --proxy-headers
+  luxdem-web:
+    ports:
+      - ${web_port:-3000}:3000
