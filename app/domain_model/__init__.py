@@ -11,6 +11,7 @@ from app.domain_model.ballot import BallotKind
 from app.domain_model.beta import BetaTopic
 from app.domain_model.beta import FeedbackKind
 from app.domain_model.beta import ReviewDecision
+from app.domain_model.beta import ReviewLevel
 from app.domain_model.ballot import PoliticalGroupType
 from app.domain_model.ballot import VoteChoice
 from app.domain_model.ballot import VoteStage
@@ -51,6 +52,7 @@ __all__ = [
     "OnhStance",
     "PoliticalGroupType",
     "ReviewDecision",
+    "ReviewLevel",
     "StatementAssessment",
     "TextStage",
     "TopicAnalysisRunStatus",

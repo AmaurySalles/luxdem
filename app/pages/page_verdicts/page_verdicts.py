@@ -22,6 +22,7 @@ from app.pages.common import display_app_header
 from app.pages.common import main_footer
 from app.pages.common.c_accountability import assessment_badge
 from app.pages.common.c_beta import beta_nav
+from app.pages.common.c_beta import review_badge
 from app.pages.common.c_beta import SEARCH_PATH
 from app.pages.common.c_beta import verdict_url
 from app.pages.common.c_beta import VERDICTS_PATH
@@ -45,6 +46,7 @@ def _verdict_card(published: PublishedLawVerdict) -> dmc.Anchor:
                    assessment_badge(published.verdict.assessment)], justify='space-between'),
         dmc.Text(published.dossier_title, fz=13, lineClamp=2),
         dmc.Text(conclusion, fz=13, c='dimmed', lineClamp=3, mt=4),
+        review_badge(published),
     ], withBorder=True, radius='md', p='md', h='100%'),
         href=verdict_url(published.dossier_number), underline='never')
 

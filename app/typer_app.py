@@ -894,7 +894,8 @@ def review_queue_command() -> None:
         for dossier, stored, review in retrieve_reviewed_verdicts(session):
             state = (review.decision.name if review.verdict_generated_at == stored.generated_at
                      else "regenerated since review")
-            typer.echo(f"{dossier.number}\t{state}\t{review.reviewer}\t{dossier.title[:70]}")
+            typer.echo(f"{dossier.number}\t{review.level.name} {state}\t{review.reviewer}\t"
+                       f"{dossier.title[:70]}")
 
 
 @safe_clt
@@ -950,7 +951,11 @@ def monthly_scrape_command(
 def review_verdict_command(
     number: str = typer.Argument(..., help="Dossier number"),
     decision: str = typer.Argument(..., help="Approved or Rejected"),
-    reviewer: str = typer.Option(..., help="darius or amaury"),
+    reviewer: str = typer.Option(..., help="Who decided, e.g. darius"),
+    level: str = typer.Option("SourceCheck", help="SourceCheck (the team: claims vs sources) "
+                                                  "or Expert (the observatory)"),
+    organisation: str = typer.Option("", help="Shown with an expert review, e.g. "
+                                              "\"Observatoire de l'Habitat\""),
     topic: list[str] = typer.Option(None, help="BetaTopic name, repeatable: AffordableSupply, "
                                                "BuildingLand, RentersAndBuyers, "
                                                "ConstructionCrisis"),
@@ -958,23 +963,27 @@ def review_verdict_command(
     note: str = typer.Option("", help="Kept with the review"),
 ) -> None:
     """
-    Beta review (#108): approve or reject a dossier's verdict, optionally with an edit. Only
-    approved verdicts whose review matches the stored verdict are published.
+    Beta review (#108): approve or reject a dossier's verdict at one level, optionally with an
+    edit. A verdict approved at a level and rejected at none is published, labelled with the
+    deepest level.
     """
     from app.domain_model import BetaTopic
     from app.domain_model import ReviewDecision
+    from app.domain_model import ReviewLevel
     from app.methodo.verdict_per_law.analyzer import LawVerdict
     from app.methodo.verdict_review import review_law_verdict
     try:
         chosen = ReviewDecision[decision]
+        chosen_level = ReviewLevel[level]
         topics = [BetaTopic[name] for name in topic or []]
     except KeyError as e:
         raise typer.BadParameter(f"unknown name {e}") from e
     edit = LawVerdict.model_validate_json(edited.read_text()) if edited else None
     _create_missing_tables()
     with Session(engine) as session:
-        review = review_law_verdict(session, number, chosen, reviewer, topics, edit, note)
-    typer.echo(f"{number}: {review.decision.name} by {review.reviewer}"
+        review = review_law_verdict(session, number, chosen, reviewer, topics, edit, note,
+                                    level=chosen_level, organisation=organisation)
+    typer.echo(f"{number}: {review.level.name} {review.decision.name} by {review.reviewer}"
                f"{' (edited)' if edit else ''}, topics: {review.topics or 'none'}")
 
 

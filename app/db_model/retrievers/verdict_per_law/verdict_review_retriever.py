@@ -38,9 +38,10 @@ def retrieve_unreviewed_verdicts(session: Session) -> list[tuple[Dossier, Dossie
 
 
 def persist_verdict_review(session: Session, review: VerdictReview) -> VerdictReview:
-    """Store `review`, replacing an earlier review of the same verdict."""
+    """Store `review`, replacing an earlier review of the same verdict at the same level."""
     query = select(VerdictReview).where(
-        VerdictReview.dossier_verdict_id == review.dossier_verdict_id)
+        VerdictReview.dossier_verdict_id == review.dossier_verdict_id,
+        VerdictReview.level == review.level)
     if (earlier := session.exec(query).first()) is not None:
         session.delete(earlier)
         session.flush()

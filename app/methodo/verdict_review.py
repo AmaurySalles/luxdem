@@ -1,11 +1,13 @@
 """
-Verdict review before publishing (#108): Darius and Amaury approve, reject or edit each per-law
-verdict on the laptop; the beta site shows only approved verdicts whose review still matches
-the stored verdict.
+Verdict review before publishing (#108), at two levels: the team checks each claim against
+its sources, then the topic's observatory (housing: ONH) reviews it as an expert. The beta site
+shows a verdict approved at either level, labelled with the deepest one, while its review still
+matches the stored verdict and no current review rejects it.
 """
 import json
 from dataclasses import dataclass
 from datetime import datetime
+from itertools import groupby
 
 from sqlmodel import Session
 
@@ -17,6 +19,7 @@ from app.db_model.tables.verdict_per_law.dossier_verdict import DossierVerdict
 from app.db_model.tables.verdict_per_law.verdict_review import VerdictReview
 from app.domain_model import BetaTopic
 from app.domain_model import ReviewDecision
+from app.domain_model import ReviewLevel
 from app.methodo.evidence import find_citations
 from app.methodo.verdict_per_law.analyzer import LawVerdict
 
@@ -49,7 +52,9 @@ class PublishedLawVerdict:
     model_used: str  # model@digest/prompt version
     generated_at: datetime
     topics: list[BetaTopic]
-    reviewer: str
+    level: ReviewLevel  # the deepest level approved
+    reviewer: str  # of that level
+    organisation: str  # of that level, empty for the team
     reviewed_at: datetime
     edited: bool
 
@@ -61,10 +66,13 @@ def review_law_verdict(session: Session,
                        topics: list[BetaTopic] | None = None,
                        edited: LawVerdict | None = None,
                        note: str = '',
+                       *,
+                       level: ReviewLevel = ReviewLevel.SourceCheck,
+                       organisation: str = '',
                        ) -> VerdictReview:
     """
-    Record a reviewer's decision on the stored verdict of `dossier_number`, replacing any
-    earlier decision.
+    Record a reviewer's decision on the stored verdict of `dossier_number` at `level`,
+    replacing any earlier decision at that level.
 
     Purpose: the human stop between `monthly-run` and `publish` (#105, #108), run by
     `review-verdict-command` on the laptop.
@@ -76,10 +84,12 @@ def review_law_verdict(session: Session,
         session: Active database session (the laptop's master DB).
         dossier_number: The dossier whose verdict is reviewed.
         decision: Approved or rejected.
-        reviewer: Who decided (Darius or Amaury).
+        reviewer: Who decided.
         topics: The beta topics the verdict is filed under.
         edited: The reviewer's corrected verdict, published instead of the model's.
         note: Free text, kept with the review.
+        level: Source check (the team) or expert review (the observatory).
+        organisation: The reviewer's organisation, shown with an expert review.
 
     Raises:
         VerdictNotFoundError: The dossier has no stored verdict.
@@ -92,41 +102,50 @@ def review_law_verdict(session: Session,
     if edited is not None:
         _check_edit(dossier_number, _load(stored), edited)
     return persist_verdict_review(session, VerdictReview(
-        dossier_verdict_id=stored.id, decision=decision, reviewer=reviewer,
-        verdict_generated_at=stored.generated_at,
+        dossier_verdict_id=stored.id, level=level, decision=decision, reviewer=reviewer,
+        organisation=organisation, verdict_generated_at=stored.generated_at,
         topics=','.join(topic.name for topic in topics or []),
         edited_result_json=edited.model_dump_json() if edited else None, note=note))
 
 
 def published_law_verdicts(session: Session) -> list[PublishedLawVerdict]:
-    """Approved verdicts whose review matches the stored verdict, by dossier number."""
-    return [_published(dossier, stored, review)
-            for dossier, stored, review in retrieve_reviewed_verdicts(session)
-            if _is_live(stored, review)]
+    """Published verdicts (see the module docstring), by dossier number."""
+    return _published_verdicts(retrieve_reviewed_verdicts(session))
 
 
 def published_law_verdict(session: Session, dossier_number: str) -> PublishedLawVerdict | None:
     """The published verdict of one dossier, None if it has none."""
-    return next((_published(dossier, stored, review) for dossier, stored, review
-                 in retrieve_reviewed_verdicts(session, dossier_number)
-                 if _is_live(stored, review)), None)
+    return next(iter(_published_verdicts(retrieve_reviewed_verdicts(session, dossier_number))),
+                None)
 
 
-def _is_live(stored: DossierVerdict, review: VerdictReview) -> bool:
-    return (review.decision is ReviewDecision.Approved
-            and review.verdict_generated_at == stored.generated_at)
+def _published_verdicts(rows: list[tuple[Dossier, DossierVerdict, VerdictReview]],
+                        ) -> list[PublishedLawVerdict]:
+    published = []
+    for _, group in groupby(rows, key=lambda row: row[0].number):  # rows come by number
+        rows_of_dossier = list(group)
+        dossier, stored, _ = rows_of_dossier[0]
+        current = [review for _, _, review in rows_of_dossier
+                   if review.verdict_generated_at == stored.generated_at]
+        if current and all(r.decision is ReviewDecision.Approved for r in current):
+            published.append(_published(dossier, stored, current))
+    return published
 
 
 def _published(dossier: Dossier, stored: DossierVerdict,
-               review: VerdictReview) -> PublishedLawVerdict:
-    verdict = (LawVerdict.model_validate_json(review.edited_result_json)
-               if review.edited_result_json else _load(stored))
+               current: list[VerdictReview]) -> PublishedLawVerdict:
+    """`current`: the approved reviews of the stored verdict, one per level."""
+    deepest_first = sorted(current, key=lambda r: list(ReviewLevel).index(r.level), reverse=True)
+    deepest = deepest_first[0]
+    edit = next((r.edited_result_json for r in deepest_first if r.edited_result_json), None)
+    topics = next((r.topics for r in deepest_first if r.topics), '')
     return PublishedLawVerdict(
-        dossier_number=dossier.number, dossier_title=dossier.title, verdict=verdict,
+        dossier_number=dossier.number, dossier_title=dossier.title,
+        verdict=LawVerdict.model_validate_json(edit) if edit else _load(stored),
         model_used=stored.model_used, generated_at=stored.generated_at,
-        topics=[BetaTopic[name] for name in review.topics.split(',') if name],
-        reviewer=review.reviewer, reviewed_at=review.reviewed_at,
-        edited=review.edited_result_json is not None)
+        topics=[BetaTopic[name] for name in topics.split(',') if name],
+        level=deepest.level, reviewer=deepest.reviewer, organisation=deepest.organisation,
+        reviewed_at=deepest.reviewed_at, edited=edit is not None)
 
 
 def _load(stored: DossierVerdict) -> LawVerdict:

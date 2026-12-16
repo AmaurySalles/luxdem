@@ -42,6 +42,7 @@ from app.pages.common.c_accountability import stance_badge
 from app.pages.common.c_beta import beta_nav
 from app.pages.common.c_beta import Citations
 from app.pages.common.c_beta import passage_card
+from app.pages.common.c_beta import review_label
 from app.pages.common.c_beta import VERDICT_PATH
 from app.pages.common.c_dossier_facts import dossier_facts_block
 
@@ -109,8 +110,8 @@ def _provenance(published: PublishedLawVerdict) -> dmc.Text:
     edited = ', modifié par le relecteur' if published.edited else ''
     return dmc.Text(f'Verdict généré le {published.generated_at:%d.%m.%Y} par le modèle ouvert '
                     f'{model} (empreinte {digest or "inconnue"}, consigne {prompt or "?"}), à '
-                    f'partir des seuls passages cités. Relu par {published.reviewer} le '
-                    f'{published.reviewed_at:%d.%m.%Y}{edited}.', fz=11, c='dimmed', mt='sm')
+                    f'partir des seuls passages cités. {review_label(published)}{edited}.',
+                    fz=11, c='dimmed', mt='sm')
 
 
 def _feedback_form(number: str) -> dmc.Card:

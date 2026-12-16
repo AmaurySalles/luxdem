@@ -13,6 +13,7 @@ from app.db_model import DossierVerdict
 from app.db_model import VerdictReview
 from app.domain_model import BetaTopic
 from app.domain_model import ReviewDecision
+from app.domain_model import ReviewLevel
 from app.methodo.evidence import Passage
 from app.methodo.verdict_per_law.analyzer import LawVerdict
 from app.methodo.verdict_review import published_law_verdict
@@ -107,6 +108,37 @@ class ReviewLawVerdictTest(unittest.TestCase):
     def test_dossier_without_verdict_raises(self) -> None:
         with self.assertRaises(VerdictNotFoundError):
             review_law_verdict(self.session, "9999", ReviewDecision.Approved, "darius")
+
+    def test_source_checked_verdict_is_published_at_that_level(self) -> None:
+        review_law_verdict(self.session, "8535", ReviewDecision.Approved, "darius")
+        published = published_law_verdict(self.session, "8535")
+        self.assertIs(ReviewLevel.SourceCheck, published.level)
+
+    def test_expert_approval_raises_the_level_and_names_the_organisation(self) -> None:
+        review_law_verdict(self.session, "8535", ReviewDecision.Approved, "darius",
+                           topics=[BetaTopic.RentersAndBuyers])
+        review_law_verdict(self.session, "8535", ReviewDecision.Approved, "J. Expert",
+                           level=ReviewLevel.Expert, organisation="Observatoire de l'Habitat")
+        published = published_law_verdict(self.session, "8535")
+        self.assertIs(ReviewLevel.Expert, published.level)
+        self.assertEqual(("J. Expert", "Observatoire de l'Habitat"),
+                         (published.reviewer, published.organisation))
+        self.assertEqual([BetaTopic.RentersAndBuyers], published.topics)  # from the source check
+
+    def test_expert_rejection_unpublishes_a_source_checked_verdict(self) -> None:
+        review_law_verdict(self.session, "8535", ReviewDecision.Approved, "darius")
+        review_law_verdict(self.session, "8535", ReviewDecision.Rejected, "J. Expert",
+                           level=ReviewLevel.Expert)
+        self.assertEqual([], published_law_verdicts(self.session))
+
+    def test_expert_edit_wins_over_the_source_check_edit(self) -> None:
+        review_law_verdict(self.session, "8535", ReviewDecision.Approved, "darius",
+                           edited=_verdict("Version de l'équipe [dossier/8535#4]."))
+        review_law_verdict(self.session, "8535", ReviewDecision.Approved, "J. Expert",
+                           edited=_verdict("Version de l'expert [dossier/8535#4]."),
+                           level=ReviewLevel.Expert)
+        self.assertEqual("Version de l'expert [dossier/8535#4].",
+                         published_law_verdict(self.session, "8535").verdict.conclusion)
 
 
 if __name__ == "__main__":
