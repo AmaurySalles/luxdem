@@ -60,8 +60,18 @@ const SEEDS: LawSeed[] = [
   {
     number: "8535",
     title: "Projet de loi portant modification de la loi modifiée du 7 août 2023 relative au logement abordable",
-    summary:
-      "Le texte déclare le logement abordable d’utilité publique et précise le rôle des bailleurs sociaux. Il fixe la participation financière de l’État aux projets de location et de vente abordables des promoteurs publics et sociaux. Il touche aussi au calcul du capital investi, qui sert à plafonner les loyers, et à l’état des lieux en fin de bail.",
+    // Markdown, as the summary pipeline writes it
+    summary: [
+      "**Résumé du projet de loi**",
+      "",
+      "**1. Objectif principal et portée**",
+      "Le texte déclare le logement abordable d’utilité publique et précise le rôle des bailleurs sociaux.",
+      "",
+      "**2. Dispositions clés et mesures**",
+      "- **Participation financière** : l’État finance les projets de location et de vente abordables des promoteurs publics et sociaux.",
+      "- **Loyers** : le texte touche au calcul du capital investi, qui sert à plafonner les loyers.",
+      "- **État des lieux** : le texte précise l’état des lieux en fin de bail.",
+    ].join("\n"),
     stage: "voté",
     dates: { "déposé": "12 mars 2025", "amendé": "3 octobre 2025", "voté": "26 novembre 2025" },
     amendments: 14,

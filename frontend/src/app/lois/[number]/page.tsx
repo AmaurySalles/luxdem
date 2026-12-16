@@ -2,6 +2,7 @@ import { ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Markdown, plainText } from "@/components/markdown";
 import { Breadcrumb, PageShell } from "@/components/page-shell";
 import { Votes } from "@/components/votes";
 import { api } from "@/lib/api";
@@ -11,7 +12,7 @@ import { STAGE_LABEL } from "@/lib/verdict";
 
 export async function generateMetadata({ params }: PageProps<"/lois/[number]">): Promise<Metadata> {
   const law = await api.getLaw((await params).number);
-  return law ? { title: `Projet de loi n° ${law.number}`, description: law.summary } : { title: "Projet de loi" };
+  return law ? { title: `Projet de loi n° ${law.number}`, description: plainText(law.summary).slice(0, 300) } : { title: "Projet de loi" };
 }
 
 function Check() {
@@ -75,7 +76,7 @@ export default async function LawPage({ params }: PageProps<"/lois/[number]">) {
         <div className="flex flex-wrap items-start gap-8">
           <section className="flex min-w-0 flex-[999_1_560px] flex-col gap-3.5">
             <h2 className="text-[34px] font-extrabold leading-tight tracking-[-0.02em]">En résumé</h2>
-            <p className="text-[17px] leading-[1.65] text-[#26323F]">{law.summary}</p>
+            <Markdown text={law.summary} className="text-[17px] leading-[1.65] text-[#26323F]" />
             <h3 className="mt-1.5 text-[15px] font-bold text-body">Promesses de l’accord de coalition concernées</h3>
             {law.statements.length === 0 ? (
               <p className="text-[15px] text-body">Aucune promesse analysée ne renvoie à ce texte.</p>
