@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { StatementSquare } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
-import { ringShadow, verdictStyle } from "@/lib/verdict";
+import { byVerdict, squareStyle, verdictStyle } from "@/lib/verdict";
 
 /** The promise's title and verdict, shown above a square on hover or keyboard focus. */
 function SquareTip({ square }: { square: StatementSquare }) {
@@ -22,7 +22,7 @@ function SquareTip({ square }: { square: StatementSquare }) {
 }
 
 /**
- * One square per promise, coloured by verdict; hovering a square shows the promise's title.
+ * One square per promise, coloured by verdict and sorted by it; hovering a square shows the promise's title.
  * `linked`: each square opens its promise and shows its title on keyboard focus too (only
  * where the grid is not itself inside a link).
  */
@@ -40,17 +40,14 @@ export function Waffle({
   tone?: "strong" | "mid";
   className?: string;
 }) {
-  const style = (s: StatementSquare) => {
-    const v = verdictStyle(s.assessment);
-    return tone === "mid"
-      ? { width: size, height: size, background: v.mid, boxShadow: s.assessment === null ? ringShadow(null) : undefined }
-      : { width: size, height: size, background: v.square, boxShadow: ringShadow(s.assessment) };
-  };
+  const style = (s: StatementSquare) => ({ width: size, height: size, ...squareStyle(s.assessment, tone) });
+  // Sorted by verdict, so a grid reads like a stacked bar whatever order the API sends.
+  const sorted = byVerdict(squares);
   if (!linked) {
     // Inside a card link: the squares are decoration for screen readers, hover only.
     return (
       <div aria-hidden className={cn("flex flex-wrap gap-[3px]", className)}>
-        {squares.map((s) => (
+        {sorted.map((s) => (
           <span key={s.id} className="group relative rounded-[2px] hover:outline-2 hover:outline-offset-1 hover:outline-ink" style={style(s)}>
             <SquareTip square={s} />
           </span>
@@ -60,7 +57,7 @@ export function Waffle({
   }
   return (
     <ul className={cn("flex flex-wrap gap-[3px]", className)}>
-      {squares.map((s) => (
+      {sorted.map((s) => (
         <li key={s.id} className="flex">
           <Link
             href={`/promesses/${s.id}`}

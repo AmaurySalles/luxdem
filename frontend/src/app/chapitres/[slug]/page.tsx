@@ -32,7 +32,11 @@ export default async function ChapterPage({ params }: PageProps<"/chapitres/[slu
           Les promesses de l’accord de coalition 2023-2028 sur le {chapter.name.toLowerCase()}, et ce que les lois déposées
           depuis en ont fait.
         </p>
-        <StatusTotals counts={chapter.counts} className="mb-9" />
+        <StatusTotals
+          counts={chapter.counts}
+          pending={chapter.statements.filter((s) => s.assessment === null).length}
+          className="mb-9"
+        />
 
         <PromiseExplorer
           subTopics={chapter.sub_topics}

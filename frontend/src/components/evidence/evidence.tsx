@@ -1,6 +1,7 @@
 "use client";
 
 import { ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { createContext, Fragment, useCallback, useContext, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { Passage, PassageKind } from "@/lib/api/types";
@@ -14,12 +15,17 @@ const KIND_LABEL: Record<PassageKind, string> = {
   law: "Loi publiée",
 };
 
-const CITATION = /\[([^\]\s]+)\]/g;
+/** A citation group: `[id]` or `[id1; id2]`, as `app/methodo/evidence.find_citations` reads it. */
+const CITATION = /\[([^[\]]+)\]/g;
+/** A law named by its number, as the verdicts write it: "le projet de loi #8480". */
+const LAW_NUMBER = /(^|[\s(«])#(\d{4,5})\b/g;
 const NARROW = "(max-width: 1023px)";
 
 interface EvidenceState {
   passages: Passage[];
   number: (id: string) => number;
+  /** True for a passage id of the page, listed or not. */
+  known: (id: string) => boolean;
   selected: Passage | undefined;
   select: (id: string, fromChip?: boolean) => void;
 }
@@ -39,10 +45,13 @@ function useEvidence(): EvidenceState {
  */
 export function EvidenceProvider({
   passages,
+  unlisted = [],
   initial,
   children,
 }: {
   passages: Passage[];
+  /** Passages the page's text cites but does not list: their citations are dropped. */
+  unlisted?: Passage[];
   initial?: string;
   children: React.ReactNode;
 }) {
@@ -57,10 +66,11 @@ export function EvidenceProvider({
     () => ({
       passages,
       number: (id) => index.get(id) ?? 0,
+      known: (id) => index.has(id) || unlisted.some((p) => p.id === id),
       selected: passages.find((p) => p.id === selectedId),
       select,
     }),
-    [passages, index, selectedId, select],
+    [passages, unlisted, index, selectedId, select],
   );
   return (
     <EvidenceContext.Provider value={value}>
@@ -97,17 +107,77 @@ export function CitationChip({ id }: { id: string }) {
   );
 }
 
-/** Prose with `[passage id]` markers turned into numbered citation chips. */
-export function CitedProse({ text }: { text: string }) {
+/** The ids of a citation group, or null when the brackets are not a citation. */
+function citedIds(group: string, known: (id: string) => boolean): string[] | null {
+  const ids = group.split(/[;,]/).map((id) => id.trim()).filter(Boolean);
+  return ids.some((id) => id.includes("#") || known(id)) ? ids : null;
+}
+
+/** Plain text with "#8480" turned into "n° 8480", linked to the law's page when it has one. */
+function LawNumbers({ text, laws }: { text: string; laws?: ReadonlySet<string> }) {
   const parts: React.ReactNode[] = [];
   let last = 0;
-  for (const m of text.matchAll(CITATION)) {
-    parts.push(text.slice(last, m.index));
-    parts.push(<CitationChip key={`${m.index}-${m[1]}`} id={m[1]} />);
-    last = m.index! + m[0].length;
+  for (const m of text.matchAll(LAW_NUMBER)) {
+    const start = m.index! + m[1].length;
+    parts.push(text.slice(last, start));
+    const n = m[2];
+    parts.push(
+      laws?.has(n) ? (
+        <Link key={start} href={`/lois/${n}`} className="font-semibold">
+          n° {n}
+        </Link>
+      ) : (
+        `n° ${n}`
+      ),
+    );
+    last = start + n.length + 1;
   }
   parts.push(text.slice(last));
   return parts.map((p, i) => <Fragment key={i}>{p}</Fragment>);
+}
+
+/**
+ * Prose with `[passage id]` or `[id1; id2]` markers turned into numbered citation chips.
+ * Citations of passages the page does not list (such as the coalition agreement on a
+ * promise's page) are dropped. "#8480" reads "n° 8480", linked when `laws` holds it.
+ */
+export function CitedProse({ text, laws }: { text: string; laws?: ReadonlySet<string> }) {
+  const { number, known } = useEvidence();
+  const parts: React.ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(CITATION)) {
+    const ids = citedIds(m[1], known);
+    if (!ids) continue;
+    // the space before a citation goes with it, so a dropped one leaves none behind
+    const before = text.slice(last, m.index);
+    const shown = ids.filter((id) => number(id) > 0);
+    parts.push(<LawNumbers key={`t${last}`} text={shown.length ? before : before.replace(/\s+$/, "")} laws={laws} />);
+    shown.forEach((id, j) => parts.push(<CitationChip key={`${m.index}-${j}`} id={id} />));
+    last = m.index! + m[0].length;
+  }
+  parts.push(<LawNumbers key={`t${last}`} text={text.slice(last)} laws={laws} />);
+  return parts;
+}
+
+/**
+ * Cited prose in paragraphs: the verdicts separate theirs with a blank line.
+ * `className` styles each paragraph.
+ */
+export function CitedParagraphs({
+  texts,
+  laws,
+  className,
+}: {
+  texts: string[];
+  laws?: ReadonlySet<string>;
+  className?: string;
+}) {
+  const paragraphs = texts.flatMap((t) => t.split(/\n\s*\n/)).map((t) => t.trim()).filter(Boolean);
+  return paragraphs.map((t, i) => (
+    <p key={i} className={className}>
+      <CitedProse text={t} laws={laws} />
+    </p>
+  ));
 }
 
 /** The open passage: document, verbatim quote, link to the official text, other sources. */
