@@ -1,4 +1,5 @@
 import type { Assessment, MaybeAssessment, Review, TextStage } from "@/lib/api/types";
+import { ASSESSMENTS } from "@/lib/api/types";
 
 interface VerdictStyle {
   label: string;
@@ -24,9 +25,43 @@ export function ringShadow(a: MaybeAssessment): string | undefined {
 
 const PENDING_RING = "#9AA3AF";
 
+/** Light-grey hatching on white: a promise whose verdict is still to come. */
+const PENDING_HATCH = "repeating-linear-gradient(135deg, #D1D5DB 0 1.5px, #FFFFFF 1.5px 5px)";
+/** Lighter hatching behind text, so the label stays readable. */
+const PENDING_TAG_HATCH = "repeating-linear-gradient(135deg, #E5E7EB 0 1.5px, #FFFFFF 1.5px 6px)";
+
+/** Verdict order of `StatementAssessment`; a promise without a verdict comes last. */
+export function verdictRank(a: MaybeAssessment): number {
+  return a === null ? ASSESSMENTS.length : ASSESSMENTS.indexOf(a);
+}
+
+/** `items` sorted by verdict, keeping their order within a verdict. */
+export function byVerdict<T extends { assessment: MaybeAssessment }>(items: T[]): T[] {
+  return items
+    .map((item, i) => ({ item, i }))
+    .sort((a, b) => verdictRank(a.item.assessment) - verdictRank(b.item.assessment) || a.i - b.i)
+    .map(({ item }) => item);
+}
+
+/**
+ * Fill of a tracker square and of its legend swatch. "mid": the lighter colour of the grids;
+ * "strong": the full verdict colour. A promise without a verdict is hatched either way.
+ */
+export function squareStyle(a: MaybeAssessment, tone: "strong" | "mid" = "mid"): React.CSSProperties {
+  if (a === null) return { background: PENDING_HATCH, boxShadow: ringShadow(null) };
+  const v = VERDICT[a];
+  return tone === "mid" ? { background: v.mid, boxShadow: ringShadow(a) } : { background: v.square, boxShadow: ringShadow(a) };
+}
+
+/** Colours of a verdict tag: the badge, the legend chips, the verdict filters. */
+export function tagStyle(a: MaybeAssessment): React.CSSProperties {
+  const v = verdictStyle(a);
+  return { background: a === null ? PENDING_TAG_HATCH : v.bg, color: v.fg, boxShadow: ringShadow(a) };
+}
+
 /** A promise listed without a verdict: no verdict has passed the automatic source check yet. */
 export const PENDING: VerdictStyle = {
-  label: "Verdict à venir", short: "À venir", square: "#FFFFFF", mid: "#FFFFFF", bg: "#F3F4F6", fg: "#4B5563", ring: true,
+  label: "Verdict à venir", short: "Verdict à venir", square: "#FFFFFF", mid: "#FFFFFF", bg: "#F3F4F6", fg: "#4B5563", ring: true,
   meaning: "Le verdict n’a pas encore passé la vérification automatique des sources.",
 };
 

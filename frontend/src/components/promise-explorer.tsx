@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { VerdictBadge } from "@/components/verdict-badge";
 import { Waffle } from "@/components/waffle";
-import type { Assessment, StatementCard, SubTopic } from "@/lib/api/types";
+import type { MaybeAssessment, StatementCard, SubTopic } from "@/lib/api/types";
 import { ASSESSMENTS } from "@/lib/api/types";
 import { cn, plural } from "@/lib/utils";
-import { INK, reviewLabel, VERDICT } from "@/lib/verdict";
+import { byVerdict, INK, reviewLabel, tagStyle, verdictStyle } from "@/lib/verdict";
 
 /** Sub-topic grids that filter the promise list, plus a verdict filter. */
 export function PromiseExplorer({
@@ -21,8 +21,12 @@ export function PromiseExplorer({
   aside?: React.ReactNode;
 }) {
   const [sub, setSub] = useState<string | null>(null);
-  const [verdict, setVerdict] = useState<Assessment | null>(null);
-  const shown = statements.filter((s) => (!verdict || s.assessment === verdict) && (!sub || s.sub_topic === sub));
+  // undefined: every verdict; null: the promises whose verdict is still to come
+  const [verdict, setVerdict] = useState<MaybeAssessment | undefined>(undefined);
+  const anyPending = statements.some((s) => s.assessment === null);
+  const shown = byVerdict(
+    statements.filter((s) => (verdict === undefined || s.assessment === verdict) && (!sub || s.sub_topic === sub)),
+  );
 
   return (
     <>
@@ -36,7 +40,7 @@ export function PromiseExplorer({
                 key={t.slug}
                 className={cn(
                   "flex flex-col gap-3.5 rounded-xl px-5 py-4.5",
-                  on ? "border-2 border-brand bg-brand-soft" : "border border-line bg-white",
+                  on ? "border-2 border-brand bg-brand-soft" : "border border-line bg-surface",
                 )}
               >
                 <button
@@ -66,31 +70,29 @@ export function PromiseExplorer({
           )}
         </div>
         <div role="group" aria-label="Filtrer par verdict" className="flex flex-wrap gap-2">
-          {[null, ...ASSESSMENTS].map((a) => {
+          {[undefined, ...ASSESSMENTS, ...(anyPending ? [null] : [])].map((a) => {
             const on = verdict === a;
-            // Each verdict filter wears its badge colours, square like the labels; the selected
-            // one turns to the solid square colour.
-            const v = a ? VERDICT[a] : null;
+            // Each verdict filter is a verdict tag (`tagStyle`, as the badges and the totals);
+            // the selected one turns to the solid square colour.
+            const all = a === undefined;
+            const selected =
+              a === null
+                ? { color: INK, borderColor: INK }
+                : a !== undefined && { background: verdictStyle(a).square, color: a === "non vérifiable" ? INK : "#FFFFFF", borderColor: verdictStyle(a).fg };
             return (
               <button
-                key={a ?? "all"}
+                key={a === undefined ? "all" : a ?? "pending"}
                 type="button"
-                onClick={() => setVerdict(on ? null : a)}
+                onClick={() => setVerdict(on ? undefined : a)}
                 aria-pressed={on}
                 className={cn(
                   "min-h-10 cursor-pointer rounded-md border-2 px-3.5 text-sm font-semibold",
-                  !v && (on ? "border-ink bg-ink text-white" : "border-line-strong bg-white text-ink hover:bg-soft"),
-                  v && !on && "hover:brightness-95",
+                  all && (on ? "border-ink bg-ink text-surface" : "border-line-strong bg-surface text-ink hover:bg-soft"),
+                  !all && !on && "border-transparent hover:brightness-95",
                 )}
-                style={
-                  v
-                    ? on
-                      ? { background: v.square, color: a === "non vérifiable" ? INK : "#FFFFFF", borderColor: v.fg }
-                      : { background: v.bg, color: v.fg, borderColor: v.bg }
-                    : undefined
-                }
+                style={all ? undefined : { ...tagStyle(a), ...(on ? selected : {}) }}
               >
-                {v ? v.label : "Toutes"}
+                {all ? "Toutes" : verdictStyle(a).label}
               </button>
             );
           })}

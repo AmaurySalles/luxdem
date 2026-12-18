@@ -32,7 +32,11 @@ export default async function ChapterPage({ params }: PageProps<"/chapitres/[slu
           Les promesses de l’accord de coalition 2023-2028 sur le {chapter.name.toLowerCase()}, et ce que les lois déposées
           depuis en ont fait.
         </p>
-        <StatusTotals counts={chapter.counts} className="mb-9" />
+        <StatusTotals
+          counts={chapter.counts}
+          pending={chapter.statements.filter((s) => s.assessment === null).length}
+          className="mb-9"
+        />
 
         <PromiseExplorer
           subTopics={chapter.sub_topics}
@@ -40,7 +44,7 @@ export default async function ChapterPage({ params }: PageProps<"/chapitres/[slu
           aside={
           <aside className="flex min-w-0 flex-[1_1_300px] flex-col gap-3 rounded-2xl bg-soft p-5.5 lg:sticky lg:top-6">
             <h2 className="text-lg font-bold">Les lois derrière ces verdicts</h2>
-            <p className="text-[15px] leading-normal text-[#26323F]">
+            <p className="text-[15px] leading-normal text-[#26323F] dark:text-body">
               <strong className="text-[22px] font-extrabold">{chapter.law_total}</strong> projets de loi agissent sur ces
               promesses depuis l’entrée en fonction du gouvernement.
             </p>

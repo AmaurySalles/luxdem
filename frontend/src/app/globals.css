@@ -1,11 +1,15 @@
 @import "tailwindcss";
 
+/* Dark mode follows the `dark` class on <html>, set by the theme toggle (see theme-toggle.tsx). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --font-sans: var(--font-public-sans), system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
 
 @theme {
+  --color-surface: #ffffff;
   --color-ink: #13202f;
   --color-body: #3a4657;
   --color-muted: #4a5566;
@@ -21,6 +25,26 @@
   /* Logo colours, from the Luxembourg flag. Marks only: too light for body text on white. */
   --color-lux-red: #ef3340;
   --color-lux-sky: #00a3e0;
+  --color-lux-overlap: #7a3d7e;
+}
+
+/* Dark theme: the same tokens, redefined. Utilities read them through var(), so they switch with the class. */
+.dark {
+  color-scheme: dark;
+  --color-surface: #0f1722;
+  --color-ink: #e6ebf2;
+  --color-body: #c3ccd8;
+  --color-muted: #a9b4c2;
+  --color-faint: #8e99a8;
+  --color-line: #2a3646;
+  --color-line-strong: #3d4a5c;
+  --color-soft: #172231;
+  --color-softer: #131d2a;
+  --color-brand: #8fb0ff;
+  --color-brand-dark: #c3d4ff;
+  --color-brand-soft: #1b2a4a;
+  --color-quote: #2a2412;
+  --color-lux-overlap: #9c5aa0;
 }
 
 @layer base {
@@ -28,7 +52,7 @@
     scroll-behavior: smooth;
   }
   body {
-    background: #ffffff;
+    background: var(--color-surface);
     color: var(--color-ink);
   }
   a {

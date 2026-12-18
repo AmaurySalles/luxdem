@@ -15,8 +15,8 @@ export function TabsTrigger({ className, ...props }: React.ComponentProps<typeof
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        "min-h-11 cursor-pointer rounded-[10px] border border-line-strong bg-white px-4 text-[15px] font-bold text-ink",
-        "data-[state=active]:border-ink data-[state=active]:bg-ink data-[state=active]:text-white",
+        "min-h-11 cursor-pointer rounded-[10px] border border-line-strong bg-surface px-4 text-[15px] font-bold text-ink",
+        "data-[state=active]:border-ink data-[state=active]:bg-ink data-[state=active]:text-surface",
         className,
       )}
       {...props}

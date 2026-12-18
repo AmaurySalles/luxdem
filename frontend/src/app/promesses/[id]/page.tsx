@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CitedProse, EvidenceCard, EvidenceProvider } from "@/components/evidence/evidence";
+import { CitedParagraphs, CitedProse, EvidenceCard, EvidenceProvider } from "@/components/evidence/evidence";
 import { FeedbackDialog } from "@/components/feedback-dialog";
 import { Breadcrumb, PageShell } from "@/components/page-shell";
 import { VerdictBadge } from "@/components/verdict-badge";
@@ -24,10 +24,15 @@ export default async function PromisePage({ params }: PageProps<"/promesses/[id]
   if (!s) notFound();
   const coalition = s.passages.find((p) => p.id === s.coalition_passage_id);
   const verdict = verdictStyle(s.assessment);
+  // The promise quotes the agreement itself (linked above it), so the agreement is not
+  // listed among the sources of the verdict, and citations of it are dropped.
+  const sources = s.passages.filter((p) => p.kind !== "coalition");
+  // "#8480" in the verdict links to the law's page when the law is listed below.
+  const laws = new Set(s.laws.map((l) => l.number));
 
   return (
     <PageShell active="tracker">
-      <EvidenceProvider passages={s.passages}>
+      <EvidenceProvider passages={sources} unlisted={s.passages.filter((p) => p.kind === "coalition")}>
         <main className="mx-auto w-full max-w-[1160px] px-6 pb-16 pt-8">
           <Breadcrumb
             items={[
@@ -85,10 +90,10 @@ export default async function PromisePage({ params }: PageProps<"/promesses/[id]
                 <h1 className="text-[30px] font-extrabold leading-tight tracking-[-0.02em]">{s.title}</h1>
                 {s.conclusion ? (
                   <>
-                    <p className="text-lg leading-relaxed">
-                      <CitedProse text={s.conclusion} />
-                    </p>
-                    <p className="text-sm text-muted">Cliquez sur un numéro pour lire le passage exact.</p>
+                    <CitedParagraphs texts={[s.conclusion]} laws={laws} className="text-lg leading-relaxed" />
+                    {sources.length > 0 && (
+                      <p className="text-sm text-muted">Cliquez sur un numéro pour lire le passage exact.</p>
+                    )}
                   </>
                 ) : (
                   <p className="text-lg leading-relaxed text-body">
@@ -101,11 +106,7 @@ export default async function PromisePage({ params }: PageProps<"/promesses/[id]
               {s.analysis.length > 0 && (
                 <section className="flex flex-col gap-3">
                   <h2 className="text-[22px] font-extrabold">Pourquoi ce verdict</h2>
-                  {s.analysis.map((t, i) => (
-                    <p key={i} className="text-[17px] leading-[1.65]">
-                      <CitedProse text={t} />
-                    </p>
-                  ))}
+                  <CitedParagraphs texts={s.analysis} laws={laws} className="text-[17px] leading-[1.65]" />
                 </section>
               )}
 
@@ -115,7 +116,7 @@ export default async function PromisePage({ params }: PageProps<"/promesses/[id]
                   <ul className="list-disc pl-5 text-[17px] leading-[1.65]">
                     {s.gaps.map((t, i) => (
                       <li key={i}>
-                        <CitedProse text={t} />
+                        <CitedProse text={t} laws={laws} />
                       </li>
                     ))}
                   </ul>
@@ -129,7 +130,7 @@ export default async function PromisePage({ params }: PageProps<"/promesses/[id]
                   <p className="text-[15px] text-body">Aucun projet de loi déposé depuis l’entrée en fonction du gouvernement.</p>
                 )}
                 {s.laws.map((l) => (
-                  <div key={l.number} className="flex flex-col gap-1.5 rounded-xl border border-line bg-white p-4">
+                  <div key={l.number} className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-4">
                     <Link href={`/lois/${l.number}`} className="text-base font-bold text-ink no-underline hover:underline">
                       Projet de loi n° {l.number}
                     </Link>
@@ -138,7 +139,7 @@ export default async function PromisePage({ params }: PageProps<"/promesses/[id]
                       {l.stage_date ? ` le ${formatDate(l.stage_date)}` : ""}
                     </span>
                     <span className="text-[15px] leading-normal">
-                      <CitedProse text={l.contribution} />
+                      <CitedProse text={l.contribution} laws={laws} />
                     </span>
                     <Link href={`/lois/${l.number}`} className="text-sm font-semibold no-underline">
                       Qui l’a porté, qui l’a voté →
@@ -150,11 +151,15 @@ export default async function PromisePage({ params }: PageProps<"/promesses/[id]
             </article>
 
             <aside aria-label="Sources citées" className="flex min-w-0 flex-[1_1_380px] flex-col gap-3 lg:sticky lg:top-6">
-              <h2 className="text-[22px] font-extrabold">Les sources citées</h2>
-              <div className="hidden lg:block">
-                <EvidenceCard />
-              </div>
-              <p className="text-[15px] text-body lg:hidden">Touchez un numéro dans le texte pour lire le passage exact.</p>
+              {sources.length > 0 && (
+                <>
+                  <h2 className="text-[22px] font-extrabold">Les sources citées</h2>
+                  <div className="hidden lg:block">
+                    <EvidenceCard />
+                  </div>
+                  <p className="text-[15px] text-body lg:hidden">Touchez un numéro dans le texte pour lire le passage exact.</p>
+                </>
+              )}
               <section className="mt-3 flex flex-col gap-2 rounded-2xl bg-soft p-5.5 text-sm leading-normal text-body">
                 {s.review ? (
                   <>

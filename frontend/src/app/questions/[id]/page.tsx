@@ -46,7 +46,7 @@ export default async function QuestionPage({ params }: PageProps<"/questions/[id
                   >
                     <h2 className="text-xl font-extrabold">{part.heading}</h2>
                     <div className="flex items-start gap-3">
-                      <CircleAlert aria-hidden className="mt-1 size-6 flex-none text-[#3B4452]" />
+                      <CircleAlert aria-hidden className="mt-1 size-6 flex-none text-[#3B4452] dark:text-muted" />
                       <p className="text-lg leading-relaxed">Les documents consultés ne contiennent aucune trace d’une telle initiative.</p>
                     </div>
                   </section>

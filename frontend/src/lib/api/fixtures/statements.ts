@@ -36,10 +36,12 @@ export const STATEMENTS: StatementSeed[] = [
     instrument: "législation", engagement: "fort", verifiability: "moyenne",
     assessment: "partiellement tenu",
     conclusion: "Le cadre légal pour financer plus de logements abordables est voté [8535-participation], mais le nouveau Pacte logement avec les communes n’est pas encore voté [8589-pacte]. La promesse est donc tenue en partie [coal-101].",
+    // One text with blank lines between paragraphs, "#<number>" for laws and grouped
+    // citations, as the per-promise verdicts write their analysis
     analysis: [
-      "Le projet de loi n° 8535, voté, fixe la participation financière de l’État aux logements destinés à la location abordable [8535-participation] et à la vente abordable [8535-vente].",
-      "Le texte déclare aussi le logement abordable d’utilité publique [8535-utilite], ce qui facilite l’acquisition de terrains pour ces projets.",
-      "Le volet communal passe par le nouveau Pacte logement, qui fixe des objectifs à l’horizon 2037 [8589-2037]. Ce texte est amendé mais pas encore voté : il reste une intention.",
+      "Le projet de loi #8535, voté, fixe la participation financière de l’État aux logements destinés à la location et à la vente abordables [8535-participation; 8535-vente].\n\n" +
+        "Le texte déclare aussi le logement abordable d’utilité publique [8535-utilite], ce qui facilite l’acquisition de terrains pour ces projets.\n\n" +
+        "Le volet communal passe par le nouveau Pacte logement (#8589), qui fixe des objectifs à l’horizon 2037 [8589-2037]. Ce texte est amendé mais pas encore voté : il reste une intention [coal-101].",
     ],
     gaps: [
       "Aucun texte voté ne fixe de nombre de logements abordables à construire d’ici 2028 [coal-101].",
@@ -168,7 +170,7 @@ export const STATEMENTS: StatementSeed[] = [
     title: "Créer des zones prioritaires de logement",
     text: "Le Gouvernement désignera des zones prioritaires d’habitat dans le programme directeur d’aménagement du territoire.",
     instrument: "réglementation", engagement: "moyen", verifiability: "faible",
-    assessment: "non vérifiable",
+    assessment: null, // verdict à venir: its verdict has not passed the source check yet
     conclusion: "Les documents consultés ne permettent pas de dire si ces zones ont été désignées : cela passe par un plan sectoriel, pas par une loi [coal-112].",
     analysis: [],
     gaps: [],
@@ -291,7 +293,7 @@ export const STATEMENTS: StatementSeed[] = [
     title: "Réduire les frais d’achat d’un premier logement",
     text: "Le Gouvernement allègera les frais d’acquisition pour les personnes qui achètent leur premier logement.",
     instrument: "financement", engagement: "fort", verifiability: "moyenne",
-    assessment: "non vérifiable",
+    assessment: null, // verdict à venir: its verdict has not passed the source check yet
     conclusion: "Cette mesure passe par le budget et la fiscalité, que les documents consultés ne couvrent pas encore [coal-122].",
     analysis: [],
     gaps: [],

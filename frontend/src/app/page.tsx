@@ -9,7 +9,7 @@ import { api, ASSESSMENTS } from "@/lib/api";
 import { EXAMPLE_QUESTIONS } from "@/lib/api/fixtures/questions";
 import type { ChapterSummary } from "@/lib/api/types";
 import { plural } from "@/lib/utils";
-import { PENDING, VERDICT } from "@/lib/verdict";
+import { verdictStyle } from "@/lib/verdict";
 
 const STEPS = [
   { tag: "1 · Les promesses", title: "Ce que le gouvernement a promis", text: "L’accord de coalition 2023-2028, découpé en promesses précises." },
@@ -48,7 +48,7 @@ export default async function HomePage() {
                 <Link
                   key={q.href}
                   href={q.href}
-                  className="rounded-full border border-line bg-white px-3 py-2 text-ink no-underline hover:border-line-strong hover:text-ink"
+                  className="rounded-full border border-line bg-surface px-3 py-2 text-ink no-underline hover:border-line-strong hover:text-ink"
                 >
                   {q.label}
                 </Link>
@@ -73,29 +73,22 @@ export default async function HomePage() {
           </ol>
           <div className="pb-6 pt-10">
             <h3 className="mb-5 text-2xl font-extrabold">Ce que veulent dire les verdicts</h3>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
-              {ASSESSMENTS.map((a) => (
-                <div key={a} className="flex flex-col gap-2">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-x-4 gap-y-5">
+              {[...ASSESSMENTS, ...(anyPending ? [null] : [])].map((a) => (
+                <div key={a ?? "pending"} className="flex flex-col gap-2">
                   <VerdictBadge assessment={a} className="self-start" />
-                  <span className="text-sm leading-snug text-body">{VERDICT[a].meaning}</span>
+                  <span className="text-sm leading-snug text-body">{verdictStyle(a).meaning}</span>
                 </div>
               ))}
-              {anyPending && (
-                <div className="flex flex-col gap-2">
-                  <VerdictBadge assessment={null} className="self-start" />
-                  <span className="text-sm leading-snug text-body">{PENDING.meaning}</span>
-                </div>
-              )}
             </div>
           </div>
         </section>
 
         <section id="tracker" className="mx-auto flex max-w-[1160px] scroll-mt-6 flex-col gap-5 px-6 pb-16 pt-12">
           <div className="flex flex-col gap-2">
-            <h2 className="text-[30px] font-extrabold tracking-[-0.02em]">Le tracker, chapitre par chapitre</h2>
+            <h2 className="text-[30px] font-extrabold tracking-[-0.02em]">Le suivi, ministère par ministère</h2>
             <p className="max-w-[760px] text-[17px] text-muted">
-              Un carré = une promesse, coloré par son verdict. {plural(live.length, "chapitre analysé", "chapitres analysés")} sur{" "}
-              {chapters.length}.
+              Un carré = une promesse électorale, coloré par son verdict.
             </p>
           </div>
 
@@ -133,7 +126,7 @@ function ChapterCard({ chapter: c }: { chapter: ChapterSummary }) {
   return (
     <Link
       href={`/chapitres/${c.slug}`}
-      className="flex flex-col gap-4.5 rounded-[14px] border border-line bg-white p-6 text-ink no-underline transition-shadow hover:border-line-strong hover:text-ink hover:shadow-[0_6px_24px_rgba(19,32,47,0.08)]"
+      className="flex flex-col gap-4.5 rounded-[14px] border border-line bg-surface p-6 text-ink no-underline transition-shadow hover:border-line-strong hover:text-ink hover:shadow-[0_6px_24px_rgba(19,32,47,0.08)]"
     >
       <div className="flex items-center gap-4">
         <div className="min-w-0 flex-1">
@@ -143,7 +136,9 @@ function ChapterCard({ chapter: c }: { chapter: ChapterSummary }) {
         <span className="self-start whitespace-nowrap font-mono text-sm text-muted">{plural(c.statements.length, "promesse")}</span>
       </div>
       <Waffle squares={c.statements} size={16} />
-      {c.counts && <StatusTotals counts={c.counts} plain />}
+      {c.counts && (
+        <StatusTotals counts={c.counts} pending={c.statements.filter((s) => s.assessment === null).length} plain />
+      )}
       <span className="text-[15px] font-bold text-brand">Voir les promesses →</span>
     </Link>
   );
