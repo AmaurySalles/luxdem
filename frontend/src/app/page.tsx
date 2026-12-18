@@ -86,10 +86,9 @@ export default async function HomePage() {
 
         <section id="tracker" className="mx-auto flex max-w-[1160px] scroll-mt-6 flex-col gap-5 px-6 pb-16 pt-12">
           <div className="flex flex-col gap-2">
-            <h2 className="text-[30px] font-extrabold tracking-[-0.02em]">Le tracker, chapitre par chapitre</h2>
+            <h2 className="text-[30px] font-extrabold tracking-[-0.02em]">Le suivi, ministère par ministère</h2>
             <p className="max-w-[760px] text-[17px] text-muted">
-              Un carré = une promesse, coloré par son verdict. {plural(live.length, "chapitre analysé", "chapitres analysés")} sur{" "}
-              {chapters.length}.
+              Un carré = une promesse électorale, coloré par son verdict.
             </p>
           </div>
 
