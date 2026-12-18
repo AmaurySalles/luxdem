@@ -9,12 +9,12 @@ function SquareTip({ square }: { square: StatementSquare }) {
     <span
       aria-hidden
       className={cn(
-        "pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 w-max max-w-[260px] -translate-x-1/2 rounded-lg bg-ink px-2.5 py-1.5 text-left text-[13px] font-medium leading-snug text-white shadow-lg",
+        "pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 w-max max-w-[260px] -translate-x-1/2 rounded-lg bg-ink px-2.5 py-1.5 text-left text-[13px] font-medium leading-snug text-surface shadow-lg",
         "invisible opacity-0 transition-opacity duration-100 group-hover:visible group-hover:opacity-100 group-focus-visible:visible group-focus-visible:opacity-100",
       )}
     >
       {square.title}
-      <span className="mt-0.5 block text-[12px] font-normal text-[#C9D2DE]">
+      <span className="mt-0.5 block text-[12px] font-normal text-surface/75">
         {verdictStyle(square.assessment).label}
       </span>
     </span>

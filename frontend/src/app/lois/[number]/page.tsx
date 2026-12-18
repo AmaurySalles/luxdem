@@ -36,7 +36,7 @@ function Stepper({ steps }: { steps: LawStep[] }) {
                   <Check />
                 </span>
               ) : (
-                <span className="size-10 flex-none rounded-full border-[2.5px] border-dashed border-[#9AA3AF] bg-white" />
+                <span className="size-10 flex-none rounded-full border-[2.5px] border-dashed border-[#9AA3AF] bg-surface" />
               )}
               {next && <span className={cn("mx-2 h-1 flex-1 rounded-sm", next.done ? "bg-[#2F8F5B]" : "bg-line")} />}
             </span>
@@ -76,7 +76,7 @@ export default async function LawPage({ params }: PageProps<"/lois/[number]">) {
         <div className="flex flex-wrap items-start gap-8">
           <section className="flex min-w-0 flex-[999_1_560px] flex-col gap-3.5">
             <h2 className="text-[34px] font-extrabold leading-tight tracking-[-0.02em]">En résumé</h2>
-            <Markdown text={law.summary} className="text-[17px] leading-[1.65] text-[#26323F]" />
+            <Markdown text={law.summary} className="text-[17px] leading-[1.65] text-[#26323F] dark:text-body" />
             <h3 className="mt-1.5 text-[15px] font-bold text-body">Promesses de l’accord de coalition concernées</h3>
             {law.statements.length === 0 ? (
               <p className="text-[15px] text-body">Aucune promesse analysée ne renvoie à ce texte.</p>
@@ -86,7 +86,7 @@ export default async function LawPage({ params }: PageProps<"/lois/[number]">) {
                   <Link
                     key={s.id}
                     href={`/promesses/${s.id}`}
-                    className="inline-flex max-w-[340px] flex-col gap-0.5 rounded-[10px] border border-[#C9D6F2] bg-[#F3F6FD] px-3.5 py-2.5 text-ink no-underline hover:border-brand hover:text-ink"
+                    className="inline-flex max-w-[340px] flex-col gap-0.5 rounded-[10px] border border-[#C9D6F2] bg-[#F3F6FD] dark:border-line-strong dark:bg-brand-soft px-3.5 py-2.5 text-ink no-underline hover:border-brand hover:text-ink"
                   >
                     <span className="text-xs font-bold uppercase tracking-[0.04em] text-brand-dark">
                       {s.chapter} · {s.sub_topic}
@@ -116,7 +116,7 @@ export default async function LawPage({ params }: PageProps<"/lois/[number]">) {
               href={law.official_url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-brand bg-white px-4 text-[15px] font-bold no-underline"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-brand bg-surface px-4 text-[15px] font-bold no-underline"
             >
               Dossier officiel sur chd.lu <ExternalLink aria-hidden className="size-4" />
             </a>

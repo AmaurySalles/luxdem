@@ -40,7 +40,7 @@ export function PromiseExplorer({
                 key={t.slug}
                 className={cn(
                   "flex flex-col gap-3.5 rounded-xl px-5 py-4.5",
-                  on ? "border-2 border-brand bg-brand-soft" : "border border-line bg-white",
+                  on ? "border-2 border-brand bg-brand-soft" : "border border-line bg-surface",
                 )}
               >
                 <button
@@ -87,7 +87,7 @@ export function PromiseExplorer({
                 aria-pressed={on}
                 className={cn(
                   "min-h-10 cursor-pointer rounded-md border-2 px-3.5 text-sm font-semibold",
-                  all && (on ? "border-ink bg-ink text-white" : "border-line-strong bg-white text-ink hover:bg-soft"),
+                  all && (on ? "border-ink bg-ink text-surface" : "border-line-strong bg-surface text-ink hover:bg-soft"),
                   !all && !on && "border-transparent hover:brightness-95",
                 )}
                 style={all ? undefined : { ...tagStyle(a), ...(on ? selected : {}) }}

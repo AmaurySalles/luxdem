@@ -59,7 +59,7 @@ export function FeedbackDialog({ target, label }: { target: string; label: strin
               {KINDS.map((k) => (
                 <label
                   key={k.value}
-                  className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line-strong px-3.5 text-sm has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-white"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line-strong px-3.5 text-sm has-[:checked]:border-ink has-[:checked]:bg-ink has-[:checked]:text-surface"
                 >
                   <input
                     type="radio"
@@ -87,7 +87,7 @@ export function FeedbackDialog({ target, label }: { target: string; label: strin
             <button
               type="submit"
               disabled={send.isPending}
-              className="inline-flex h-12 cursor-pointer items-center justify-center self-start rounded-xl bg-brand px-6 font-bold text-white hover:bg-brand-dark disabled:opacity-60"
+              className="inline-flex h-12 cursor-pointer items-center justify-center self-start rounded-xl bg-brand px-6 font-bold text-surface hover:bg-brand-dark disabled:opacity-60"
             >
               {send.isPending ? "Envoi…" : "Envoyer"}
             </button>

@@ -130,7 +130,7 @@ export default async function PromisePage({ params }: PageProps<"/promesses/[id]
                   <p className="text-[15px] text-body">Aucun projet de loi déposé depuis l’entrée en fonction du gouvernement.</p>
                 )}
                 {s.laws.map((l) => (
-                  <div key={l.number} className="flex flex-col gap-1.5 rounded-xl border border-line bg-white p-4">
+                  <div key={l.number} className="flex flex-col gap-1.5 rounded-xl border border-line bg-surface p-4">
                     <Link href={`/lois/${l.number}`} className="text-base font-bold text-ink no-underline hover:underline">
                       Projet de loi n° {l.number}
                     </Link>

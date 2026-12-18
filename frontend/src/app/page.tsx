@@ -48,7 +48,7 @@ export default async function HomePage() {
                 <Link
                   key={q.href}
                   href={q.href}
-                  className="rounded-full border border-line bg-white px-3 py-2 text-ink no-underline hover:border-line-strong hover:text-ink"
+                  className="rounded-full border border-line bg-surface px-3 py-2 text-ink no-underline hover:border-line-strong hover:text-ink"
                 >
                   {q.label}
                 </Link>
@@ -73,7 +73,7 @@ export default async function HomePage() {
           </ol>
           <div className="pb-6 pt-10">
             <h3 className="mb-5 text-2xl font-extrabold">Ce que veulent dire les verdicts</h3>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-x-4 gap-y-5">
               {[...ASSESSMENTS, ...(anyPending ? [null] : [])].map((a) => (
                 <div key={a ?? "pending"} className="flex flex-col gap-2">
                   <VerdictBadge assessment={a} className="self-start" />
@@ -127,7 +127,7 @@ function ChapterCard({ chapter: c }: { chapter: ChapterSummary }) {
   return (
     <Link
       href={`/chapitres/${c.slug}`}
-      className="flex flex-col gap-4.5 rounded-[14px] border border-line bg-white p-6 text-ink no-underline transition-shadow hover:border-line-strong hover:text-ink hover:shadow-[0_6px_24px_rgba(19,32,47,0.08)]"
+      className="flex flex-col gap-4.5 rounded-[14px] border border-line bg-surface p-6 text-ink no-underline transition-shadow hover:border-line-strong hover:text-ink hover:shadow-[0_6px_24px_rgba(19,32,47,0.08)]"
     >
       <div className="flex items-center gap-4">
         <div className="min-w-0 flex-1">

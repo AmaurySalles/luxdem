@@ -76,7 +76,7 @@ export function EvidenceProvider({
     <EvidenceContext.Provider value={value}>
       {children}
       <Dialog open={sheetOpen} onOpenChange={setSheetOpen}>
-        <DialogContent className="p-0" closeClassName="right-2 top-1.5 text-white hover:bg-white/10">
+        <DialogContent className="p-0" closeClassName="right-2 top-1.5 text-surface hover:bg-surface/10">
           <DialogTitle className="sr-only">Passage cité</DialogTitle>
           <DialogDescription className="sr-only">Le passage exact du document officiel.</DialogDescription>
           <EvidenceCard bare />
@@ -99,7 +99,7 @@ export function CitationChip({ id }: { id: string }) {
       aria-pressed={on}
       className={cn(
         "mx-px inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-lg border-[1.5px] border-brand px-1.5 align-middle text-[13px] font-extrabold transition-colors",
-        on ? "bg-brand text-white" : "bg-brand-soft text-brand hover:bg-[#DCE6FF]",
+        on ? "bg-brand text-surface" : "bg-brand-soft text-brand hover:bg-[#DCE6FF] dark:hover:bg-line",
       )}
     >
       {n}
@@ -185,12 +185,12 @@ export function EvidenceCard({ bare = false }: { bare?: boolean }) {
   const { passages, selected, number, select } = useEvidence();
   if (!selected) return null;
   return (
-    <div className={cn("overflow-hidden bg-white", !bare && "rounded-2xl border border-line")}>
-      <div className="flex items-center justify-between gap-2.5 bg-ink px-5 py-4 text-white">
+    <div className={cn("overflow-hidden bg-surface", !bare && "rounded-2xl border border-line")}>
+      <div className="flex items-center justify-between gap-2.5 bg-ink px-5 py-4 text-surface">
         <strong className="text-[15px]">
           Source {number(selected.id)} sur {passages.length}
         </strong>
-        <span className="mr-8 text-[13px] text-[#C9D3E0] lg:mr-0">{KIND_LABEL[selected.kind]}</span>
+        <span className="mr-8 text-[13px] text-surface/75 lg:mr-0">{KIND_LABEL[selected.kind]}</span>
       </div>
       <div className="flex flex-col gap-3.5 p-5">
         <span className="text-[15px] font-bold">{selected.document_title}</span>
@@ -221,7 +221,7 @@ export function EvidenceCard({ bare = false }: { bare?: boolean }) {
                   aria-pressed={on}
                   className={cn(
                     "size-11 cursor-pointer rounded-[10px] border text-[15px] font-bold",
-                    on ? "border-[1.5px] border-ink bg-ink text-white" : "border-line-strong bg-white text-ink hover:bg-soft",
+                    on ? "border-[1.5px] border-ink bg-ink text-surface" : "border-line-strong bg-surface text-ink hover:bg-soft",
                   )}
                 >
                   {number(p.id)}
