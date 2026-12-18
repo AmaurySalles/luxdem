@@ -21,6 +21,7 @@
   /* Logo colours, from the Luxembourg flag. Marks only: too light for body text on white. */
   --color-lux-red: #ef3340;
   --color-lux-sky: #00a3e0;
+  --color-lux-overlap: #7a3d7e;
 }
 
 @layer base {
